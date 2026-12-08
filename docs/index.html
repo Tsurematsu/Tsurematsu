@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-design="design-1">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jose Daniel Solano · Infraestructura, Plataformas &amp; Developer Experience</title>
+  <meta
+    name="description"
+    content="Portafolio de Jose Daniel Solano (@Tsurematsu): desarrollador e ingeniero de infraestructura orientado a Developer Experience (DX), plataformas portables y herramientas CLI/TUI."
+  />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./fluent-tokens.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="layout-editorial">
+  <header class="topbar" id="top">
+    <div class="container topbar__inner">
+      <div class="topbar__left">
+        <a href="#top" class="brand">
+          <span class="brand__icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 64 64" fill="none">
+              <rect width="64" height="64" rx="12" fill="#0f6cbd" />
+              <path d="M19 23l11 9-11 9" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M34 41h12" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
+            </svg>
+          </span>
+          <span class="brand__name--mono">Tsurematsu</span>
+        </a>
+        <span class="topbar__divider" aria-hidden="true"></span>
+        <nav class="nav-links" aria-label="Navegación principal">
+          <a href="#perfil">Perfil</a>
+          <a href="#habilidades">Habilidades</a>
+          <a href="#proyectos">Proyectos</a>
+          <a href="#organizaciones">Organizaciones</a>
+        </nav>
+      </div>
+
+      <div class="topbar__actions">
+        <button type="button" id="theme-toggle" class="btn btn--quiet btn--sm" aria-label="Cambiar tema claro u oscuro">
+          <span id="theme-toggle-label">Tema oscuro</span>
+        </button>
+
+        <button
+          type="button"
+          id="design-switch"
+          class="design-switch"
+          role="switch"
+          aria-checked="false"
+          aria-label="Cambiar entre Diseño 1 y Diseño 2"
+          title="Alternar entre Diseño 1 (Fluent) y Diseño 2"
+        >
+          <span class="design-switch__label is-active" data-design-label="design-1">
+            <span class="design-switch__text-full">Diseño 1</span>
+            <span class="design-switch__text-short">D1</span>
+          </span>
+          <span class="design-switch__track" aria-hidden="true">
+            <span class="design-switch__thumb"></span>
+          </span>
+          <span class="design-switch__label" data-design-label="design-2">
+            <span class="design-switch__text-full">Diseño 2</span>
+            <span class="design-switch__text-short">D2</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================
+       DISEÑO 1 (Por defecto): Microsoft Fluent 2 / Microsoft Learn Style
+       ==================================================================== -->
+  <main id="design-1" class="design-view">
+    <!-- 1. Presentación y Foto de Perfil -->
+    <section class="hero-band" id="perfil">
+      <div class="container">
+        <div class="portfolio-hero">
+          <aside class="profile-card" aria-label="Foto de perfil de Jose Daniel Solano">
+            <div class="profile-card__media">
+              <img
+                src="./assets/profile.jpg"
+                alt="Jose Daniel Solano"
+                width="720"
+                height="964"
+              />
+            </div>
+            <div class="profile-card__foot">
+              <span class="profile-card__handle">@Tsurematsu</span>
+              <span class="profile-card__status">
+                <span class="status-dot" aria-hidden="true"></span>
+                Infra · DX
+              </span>
+            </div>
+          </aside>
+
+          <div>
+            <p class="hero__eyebrow">Desarrollador · Ingeniero de Infraestructura · Developer Experience (DX)</p>
+            <h1 class="hero__title">Jose Daniel Solano</h1>
+            <p class="hero__subtitle">
+              Construyo plataformas portables, resilientes y fáciles de mantener, enfocándome en que los equipos puedan desarrollar sobre ellas sin fricción. Diseño herramientas CLI/TUI, templates probados y flujos reproducibles que vuelven más simple, predecible y seguro desarrollar y operar.
+            </p>
+            <blockquote class="hero__quote">
+              Empecé preguntándome cómo funciona <code>k3s</code> y terminé construyendo un ecosistema completo para operarlo. Me gusta entender lo que hay debajo, probarlo hasta el límite y automatizar solo cuando ya sé cuál es la forma estable.
+            </blockquote>
+
+            <div class="hero__cta">
+              <a href="#proyectos" class="btn btn--primary btn--lg">Explorar proyectos</a>
+              <a href="https://github.com/Tsurematsu" class="btn btn--secondary btn--lg" target="_blank" rel="noopener">GitHub</a>
+              <a href="https://www.linkedin.com/in/jose-daniel-solano-garcia-751634246/" class="btn btn--secondary btn--lg" target="_blank" rel="noopener">LinkedIn</a>
+              <a href="mailto:daniel120802@gmail.com" class="btn btn--subtle btn--lg">daniel120802@gmail.com</a>
+            </div>
+
+            <div class="metrics" aria-live="polite">
+              <div class="metric">
+                <span class="metric__label">Proyectos en Bento</span>
+                <span class="metric__value" id="metric-projects">—</span>
+                <span class="metric__hint">Validados con <code>portfolio.json</code></span>
+              </div>
+              <div class="metric">
+                <span class="metric__label">Organizaciones</span>
+                <span class="metric__value" id="metric-orgs">—</span>
+                <span class="metric__hint" id="metric-orgs-hint">Desde <code>organizations.json</code></span>
+              </div>
+              <div class="metric">
+                <span class="metric__label">Áreas técnicas</span>
+                <span class="metric__value">5</span>
+                <span class="metric__hint">Infra · Full-Stack · RT · IA · IoT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 1B. Habilidades, Herramientas y Fortalezas -->
+    <section class="section section--surface" id="habilidades">
+      <div class="container">
+        <div class="section__head">
+          <h2>Habilidades, herramientas y fortalezas</h2>
+          <p>
+            Panorama técnico respaldado por mis proyectos en infraestructura, herramientas de terminal, aplicaciones web/móviles, sistemas en tiempo real e integraciones con IA, guiado por principios de portabilidad y seguridad por diseño.
+          </p>
+        </div>
+
+        <div class="surface-card" data-pivot-group>
+          <div class="pivot-tabs" role="tablist" aria-label="Habilidades y fortalezas">
+            <button class="pivot-tab active" role="tab" aria-selected="true" data-tab="stack" type="button">
+              Stack y herramientas
+            </button>
+            <button class="pivot-tab" role="tab" aria-selected="false" data-tab="strengths" type="button">
+              Fortalezas y principios
+            </button>
+            <button class="pivot-tab" role="tab" aria-selected="false" data-tab="dx" type="button">
+              Enfoque Developer Experience (DX)
+            </button>
+          </div>
+
+          <div class="tab-panel active" data-panel="stack" role="tabpanel">
+            <div class="skills-grid">
+              <article class="skill-card">
+                <div class="skill-card__head">
+                  <h3 class="skill-card__title">Infraestructura, Contenedores y Redes</h3>
+                  <span class="badge badge--info">Core</span>
+                </div>
+                <p class="skill-card__desc">
+                  Operación de clústeres livianos sin operadores pesados, redes privadas segmentadas, túneles sin puertos expuestos y automatización CLI/TUI.
+                </p>
+                <div class="skill-tags">
+                  <span class="skill-tag skill-tag--primary">Kubernetes / k3s</span>
+                  <span class="skill-tag skill-tag--primary">Podman</span>
+                  <span class="skill-tag">Docker (Alpine)</span>
+                  <span class="skill-tag skill-tag--primary">Headscale / Tailscale</span>
+                  <span class="skill-tag skill-tag--primary">Cloudflare Tunnel</span>
+                  <span class="skill-tag">WireGuard</span>
+                  <span class="skill-tag">Linux / Shell</span>
+                  <span class="skill-tag">Nix / Monorepos</span>
+                  <span class="skill-tag">GitHub Actions</span>
+                  <span class="skill-tag">Ink TUI</span>
+                </div>
+              </article>
+
+              <article class="skill-card">
+                <div class="skill-card__head">
+                  <h3 class="skill-card__title">Desarrollo Full-Stack y Lenguajes</h3>
+                  <span class="badge badge--info">Core</span>
+                </div>
+                <p class="skill-card__desc">
+                  Arquitectura hexagonal, APIs web estándar, aplicaciones de escritorio/móviles y herramientas autocontenidas multiplataforma.
+                </p>
+                <div class="skill-tags">
+                  <span class="skill-tag skill-tag--primary">TypeScript</span>
+                  <span class="skill-tag skill-tag--primary">Node.js</span>
+                  <span class="skill-tag skill-tag--primary">Nx</span>
+                  <span class="skill-tag skill-tag--primary">Lit</span>
+                  <span class="skill-tag">JavaScript</span>
+                  <span class="skill-tag">Java (Web / Android)</span>
+                  <span class="skill-tag">Python (Django)</span>
+                  <span class="skill-tag">Angular</span>
+                  <span class="skill-tag">Astro</span>
+                  <span class="skill-tag">Tailwind CSS</span>
+                  <span class="skill-tag">Electron</span>
+                  <span class="skill-tag">PHP (Laravel)</span>
+                  <span class="skill-tag">C# (.NET)</span>
+                  <span class="skill-tag">Rust / WASM</span>
+                </div>
+              </article>
+
+              <article class="skill-card">
+                <div class="skill-card__head">
+                  <h3 class="skill-card__title">Tiempo Real e Integraciones</h3>
+                  <span class="badge badge--success">Experiencia</span>
+                </div>
+                <p class="skill-card__desc">
+                  Comunicación bidireccional de baja latencia, señalización P2P, mensajería ligera y servicios de automatización.
+                </p>
+                <div class="skill-tags">
+                  <span class="skill-tag skill-tag--primary">WebRTC</span>
+                  <span class="skill-tag skill-tag--primary">WebSockets</span>
+                  <span class="skill-tag">MQTT</span>
+                  <span class="skill-tag">Web Workers</span>
+                  <span class="skill-tag">Push Notifications</span>
+                  <span class="skill-tag">Bots / WhatsApp API</span>
+                </div>
+              </article>
+
+              <article class="skill-card">
+                <div class="skill-card__head">
+                  <h3 class="skill-card__title">IA, Visión y Procesamiento</h3>
+                  <span class="badge badge--success">Experiencia</span>
+                </div>
+                <p class="skill-card__desc">
+                  Integración práctica de modelos de visión, reconocimiento de voz, extracción de texto y desarrollo asistido por IA con criterio técnico.
+                </p>
+                <div class="skill-tags">
+                  <span class="skill-tag skill-tag--primary">IA Guiada (Skills)</span>
+                  <span class="skill-tag">MediaPipe (Pose / Manos)</span>
+                  <span class="skill-tag">TensorFlow.js</span>
+                  <span class="skill-tag">Vosk / Transcripción</span>
+                  <span class="skill-tag">NLP / Extracción</span>
+                </div>
+              </article>
+
+              <article class="skill-card">
+                <div class="skill-card__head">
+                  <h3 class="skill-card__title">Datos, Almacenamiento y Hardware</h3>
+                  <span class="badge badge--success">Experiencia</span>
+                </div>
+                <p class="skill-card__desc">
+                  Bases de datos resilientes con backups y traslados sin pérdida, almacenamiento compatible con S3 y prototipado embebido.
+                </p>
+                <div class="skill-tags">
+                  <span class="skill-tag skill-tag--primary">PostgreSQL</span>
+                  <span class="skill-tag skill-tag--primary">CloudNativePG</span>
+                  <span class="skill-tag skill-tag--primary">Garage (S3)</span>
+                  <span class="skill-tag">Arduino / C++</span>
+                  <span class="skill-tag">Sensores / IoT</span>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="strengths" role="tabpanel">
+            <div class="modes-grid">
+              <article class="mode-card">
+                <span class="badge badge--info">01 · Portabilidad</span>
+                <h3>Portabilidad en cada capa</h3>
+                <p>
+                  Priorizo APIs web estándar, contenedores reproducibles, arquitectura hexagonal y protocolos abiertos (PostgreSQL, S3, WireGuard) para evitar dependencias rígidas de un único proveedor.
+                </p>
+              </article>
+              <article class="mode-card">
+                <span class="badge badge--success">02 · Seguridad</span>
+                <h3>Seguridad por diseño</h3>
+                <p>
+                  Redes segmentadas con ACLs auditables y vista previa antes de aplicar, sin puertos públicos de entrada y manteniendo secretos fuera de argumentos y logs.
+                </p>
+              </article>
+              <article class="mode-card">
+                <span class="badge badge--info">03 · Criterio técnico</span>
+                <h3>Entender antes de automatizar</h3>
+                <p>
+                  Pruebo la base hasta el límite antes de encapsularla. En flujos asistidos por IA, la herramienta ejecuta y el desarrollador decide el qué y el cómo.
+                </p>
+              </article>
+              <article class="mode-card">
+                <span class="badge badge--warn">04 · Reproducibilidad</span>
+                <h3>Documentar para repetir</h3>
+                <p>
+                  Si un entorno o despliegue no se puede reconstruir desde cero con instrucciones claras y contratos explícitos, el trabajo todavía no está terminado.
+                </p>
+              </article>
+            </div>
+          </div>
+
+          <div class="tab-panel" data-panel="dx" role="tabpanel">
+            <div class="doc-accordion" id="dx-accordion">
+              <details class="doc-card" open>
+                <summary class="doc-summary">
+                  <div class="doc-summary__main">
+                    <span class="doc-cmd">templates · arquitectura</span>
+                    <h4>Templates probados listos para adaptar</h4>
+                    <p>Bases consistentes para módulos, APIs, componentes y estilos que la IA adapta en lugar de improvisar desde cero.</p>
+                  </div>
+                  <span class="doc-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="doc-body">
+                  <p>Reducen la variabilidad estructural entre equipos y aceleran el arranque de nuevas funcionalidades manteniendo convenciones estables.</p>
+                </div>
+              </details>
+
+              <details class="doc-card">
+                <summary class="doc-summary">
+                  <div class="doc-summary__main">
+                    <span class="doc-cmd">skills · criterio</span>
+                    <h4>Skills que preguntan antes de actuar</h4>
+                    <p>Flujos donde la IA consulta dónde, qué y cómo antes de escribir código, reforzando la toma de decisiones del equipo.</p>
+                  </div>
+                  <span class="doc-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="doc-body">
+                  <p>Evitan la delegación a ciegas y convierten la asistencia por IA en un multiplicador predecible de calidad técnica.</p>
+                </div>
+              </details>
+
+              <details class="doc-card">
+                <summary class="doc-summary">
+                  <div class="doc-summary__main">
+                    <span class="doc-cmd">git · monorepo</span>
+                    <h4>Enfoque modular por carpeta</h4>
+                    <p>Herramientas de Git para aislar cada módulo como un proyecto independiente dentro de un monorepo sin fricción entre desarrolladores.</p>
+                  </div>
+                  <span class="doc-chevron" aria-hidden="true"></span>
+                </summary>
+                <div class="doc-body">
+                  <p>Combinado con documentación orientada a reconstrucción desde cero, permite que cada persona trabaje en su módulo sin pisar el de otra.</p>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Bento Grid de Proyectos Públicos (desde docs/projects.json) -->
+    <section class="section" id="proyectos">
+      <div class="container">
+        <div class="section__head">
+          <h2>Proyectos destacados</h2>
+          <p>
+            Repositorios públicos con página de presentación activa en GitHub Pages y manifiesto válido <code>portfolio.json</code> (<code>descripcion</code>, <code>imagenTarget</code>, <code>Tools</code>), indexados automáticamente por el job diario.
+          </p>
+        </div>
+
+        <div class="toolbar" id="projects-toolbar">
+          <div class="toolbar__controls">
+            <label class="search" aria-label="Buscar proyectos">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input id="project-search" type="search" placeholder="Buscar por proyecto, descripción o herramienta..." autocomplete="off" />
+            </label>
+            <div class="toolbar__selects">
+              <select id="project-owner-filter" class="select" aria-label="Filtrar por propietario">
+                <option value="all">Todos los propietarios</option>
+              </select>
+              <select id="project-tool-filter" class="select" aria-label="Filtrar por herramienta">
+                <option value="all">Todas las herramientas</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar__status">
+            <div class="status-info">
+              <span class="badge badge--info" id="projects-status-badge">Cargando…</span>
+              <span id="projects-status-text">Leyendo <code>./projects.json</code></span>
+            </div>
+            <span class="status-info" id="projects-updated-at"></span>
+          </div>
+        </div>
+
+        <div id="projects-bento" class="bento-grid" aria-live="polite">
+          <div class="card card--skeleton bento-card--half"></div>
+          <div class="card card--skeleton bento-card--half"></div>
+        </div>
+
+        <div id="projects-empty" class="empty-state" hidden>
+          <p class="empty-state__title" id="projects-empty-title">Aún no hay proyectos publicados con contrato <code>portfolio.json</code></p>
+          <p class="empty-state__desc" id="projects-empty-desc">
+            Para que un repositorio público (personal o de tus organizaciones) aparezca automáticamente en este Bento, publica un archivo <code>portfolio.json</code> en la raíz de su GitHub Pages (<code>docs/portfolio.json</code>) con esta estructura:
+          </p>
+          <div class="contract-box">
+            <div class="code-box">
+              <pre><code id="portfolio-contract-snippet">{
+  "descripcion": "Breve descripción del proyecto y lo que resuelve.",
+  "imagenTarget": "./preview.png",
+  "Tools": ["TypeScript", "k3s", "kubectl"]
+}</code></pre>
+              <button type="button" class="copy-btn" data-copy="portfolio-contract-snippet">Copiar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Organizaciones (exclusivamente desde docs/organizations.json) -->
+    <section class="section section--surface" id="organizaciones">
+      <div class="container">
+        <div class="section__head">
+          <h2>Organizaciones</h2>
+          <p>
+            Listado sincronizado automáticamente desde <code>docs/organizations.json</code> con detección en vivo de dashboards generales publicados.
+          </p>
+        </div>
+
+        <div class="orgs-meta-bar">
+          <div class="status-info">
+            <span class="badge badge--success" id="orgs-status-badge">Sincronizado</span>
+            <span id="orgs-status-text">Leyendo <code>./organizations.json</code>…</span>
+          </div>
+          <span id="orgs-updated-at"></span>
+        </div>
+
+        <div id="orgs-grid" class="grid" aria-live="polite">
+          <div class="card card--skeleton"></div>
+          <div class="card card--skeleton"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ====================================================================
+       DISEÑO 2: Contenedor enlazado al switch superior derecho
+       ==================================================================== -->
+  <main id="design-2" class="design-view" hidden>
+    <section class="design-2-placeholder">
+      <div class="container">
+        <div class="design-2-card">
+          <span class="badge badge--info">Diseño 2 · Selector activo</span>
+          <h2>Vista alternativa lista para personalizar</h2>
+          <p>
+            El switch en la esquina superior derecha ya alterna entre <strong>Diseño 1</strong> y <strong>Diseño 2</strong> y guarda tu preferencia automáticamente. En cuanto me indiques el estilo o estructura que quieres para el Diseño 2, lo conectamos aquí usando los mismos datos de <code>projects.json</code> y <code>organizations.json</code>.
+          </p>
+          <button type="button" class="btn btn--primary" id="back-to-design-1">
+            Volver a Diseño 1
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p>Jose Daniel Solano · <code>@Tsurematsu</code> · Infraestructura &amp; Developer Experience</p>
+      <div class="footer__links">
+        <a href="https://github.com/Tsurematsu" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.linkedin.com/in/jose-daniel-solano-garcia-751634246/" target="_blank" rel="noopener">LinkedIn</a>
+        <a href="mailto:daniel120802@gmail.com">Correo</a>
+        <a href="./projects.json" target="_blank" rel="noopener">projects.json</a>
+        <a href="./organizations.json" target="_blank" rel="noopener">organizations.json</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

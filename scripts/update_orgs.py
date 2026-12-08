@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update the Organizations section in README.md and export docs/organizations.json."""
+"""Update README.md, docs/organizations.json, and docs/projects.json."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ END_MARKER = "<!-- ORGS:END -->"
 ROOT_DIR = Path(__file__).resolve().parent.parent
 README_PATH = ROOT_DIR / "README.md"
 ORGS_JSON_PATH = ROOT_DIR / "docs" / "organizations.json"
+PROJECTS_JSON_PATH = ROOT_DIR / "docs" / "projects.json"
+PORTFOLIO_FILENAME = "portfolio.json"
 
 
 def github_get(url: str, token: str | None) -> Any:
@@ -65,6 +67,23 @@ def is_url_live(url: str) -> str | None:
         except urllib.error.URLError:
             return None
     return None
+
+
+def fetch_json_url(url: str) -> Any | None:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "Tsurematsu-Profile-Updater",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            if not (200 <= resp.status < 400):
+                return None
+            return json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, urllib.error.HTTPError, ValueError, TimeoutError):
+        return None
 
 
 def detect_dashboard(login: str, blog: str | None) -> tuple[bool, str | None]:
@@ -127,6 +146,148 @@ def fetch_public_orgs(username: str, token: str | None) -> list[dict[str, Any]]:
 
     orgs.sort(key=lambda o: (-o["public_repos"], o["login"].lower()))
     return orgs
+
+
+def fetch_public_repos(endpoint_base: str, token: str | None) -> list[dict[str, Any]]:
+    repos: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        sep = "&" if "?" in endpoint_base else "?"
+        batch = github_get(f"{endpoint_base}{sep}per_page=100&page={page}", token)
+        if not batch:
+            break
+        repos.extend(batch)
+        if len(batch) < 100:
+            break
+        page += 1
+    return repos
+
+
+def validate_portfolio_payload(
+    payload: Any, pages_base_url: str
+) -> dict[str, Any] | None:
+    """Validate required contract: {descripcion, imagenTarget, Tools}."""
+    if not isinstance(payload, dict):
+        return None
+
+    descripcion = payload.get("descripcion")
+    imagen_target = payload.get("imagenTarget")
+    tools = payload.get("Tools")
+
+    if not isinstance(descripcion, str) or not descripcion.strip():
+        return None
+    if not isinstance(imagen_target, str) or not imagen_target.strip():
+        return None
+    if not isinstance(tools, list) or len(tools) == 0:
+        return None
+
+    clean_tools: list[str] = []
+    for item in tools:
+        if not isinstance(item, str) or not item.strip():
+            return None
+        clean_tools.append(item.strip())
+
+    resolved_image = urllib.parse.urljoin(pages_base_url, imagen_target.strip())
+    titulo = payload.get("titulo")
+    clean_title = titulo.strip() if isinstance(titulo, str) and titulo.strip() else None
+
+    return {
+        "title": clean_title,
+        "descripcion": descripcion.strip(),
+        "imagenTarget": resolved_image,
+        "Tools": clean_tools,
+        "destacado": bool(payload.get("destacado", False)),
+    }
+
+
+def candidate_pages_urls(owner: str, repo: dict[str, Any]) -> list[str]:
+    name = repo["name"]
+    slug = owner.lower()
+    urls: list[str] = []
+
+    homepage = normalize_url(repo.get("homepage"))
+    if homepage:
+        host = urllib.parse.urlparse(homepage).netloc.lower()
+        if host not in ("github.com", "www.github.com"):
+            urls.append(homepage if homepage.endswith("/") else f"{homepage}/")
+
+    if name.lower() == f"{slug}.github.io":
+        gh_pages = f"https://{slug}.github.io/"
+    else:
+        gh_pages = f"https://{slug}.github.io/{name}/"
+
+    if gh_pages not in urls:
+        urls.append(gh_pages)
+    return urls
+
+
+def fetch_portfolio_projects(
+    username: str, orgs: list[dict[str, Any]], token: str | None
+) -> list[dict[str, Any]]:
+    sources: list[tuple[str, str]] = [
+        (username, f"https://api.github.com/users/{username}/repos?type=owner")
+    ]
+    for org in orgs:
+        login = org["login"]
+        sources.append((login, f"https://api.github.com/orgs/{login}/repos?type=public"))
+
+    projects: list[dict[str, Any]] = []
+    seen_full_names: set[str] = set()
+
+    for owner, endpoint in sources:
+        repos = fetch_public_repos(endpoint, token)
+        for repo in repos:
+            full_name = repo.get("full_name") or f"{owner}/{repo['name']}"
+            if full_name in seen_full_names:
+                continue
+            seen_full_names.add(full_name)
+
+            name = repo["name"]
+            if (
+                repo.get("private")
+                or repo.get("archived")
+                or repo.get("fork")
+                or not repo.get("has_pages")
+                or name in (".github", username)
+            ):
+                continue
+
+            for pages_url in candidate_pages_urls(owner, repo):
+                json_url = urllib.parse.urljoin(pages_url, PORTFOLIO_FILENAME)
+                raw = fetch_json_url(json_url)
+                if raw is None:
+                    continue
+                valid = validate_portfolio_payload(raw, pages_url)
+                if valid is None:
+                    continue
+
+                projects.append(
+                    {
+                        "owner": owner,
+                        "repo": name,
+                        "title": valid["title"] or name,
+                        "descripcion": valid["descripcion"],
+                        "imagenTarget": valid["imagenTarget"],
+                        "Tools": valid["Tools"],
+                        "pages_url": pages_url,
+                        "repo_url": repo.get("html_url")
+                        or f"https://github.com/{owner}/{name}",
+                        "language": repo.get("language"),
+                        "stars": int(repo.get("stargazers_count") or 0),
+                        "destacado": valid["destacado"],
+                    }
+                )
+                break
+
+    projects.sort(
+        key=lambda p: (
+            not p["destacado"],
+            -p["stars"],
+            p["owner"].lower(),
+            p["repo"].lower(),
+        )
+    )
+    return projects
 
 
 def escape_cell(text: str) -> str:
@@ -197,6 +358,26 @@ def write_orgs_json(username: str, orgs: list[dict[str, Any]], updated_at: str) 
     )
 
 
+def write_projects_json(
+    username: str, projects: list[dict[str, Any]], updated_at: str
+) -> None:
+    PROJECTS_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "username": username,
+        "updated_at": updated_at,
+        "schema": {
+            "filename": PORTFOLIO_FILENAME,
+            "required_fields": ["descripcion", "imagenTarget", "Tools"],
+        },
+        "count": len(projects),
+        "projects": projects,
+    }
+    PROJECTS_JSON_PATH.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
 def main() -> int:
     username = os.environ.get("GITHUB_USERNAME", "Tsurematsu").strip()
     token = os.environ.get("GITHUB_TOKEN") or None
@@ -204,6 +385,7 @@ def main() -> int:
 
     try:
         orgs = fetch_public_orgs(username, token)
+        projects = fetch_portfolio_projects(username, orgs, token)
     except urllib.error.HTTPError as exc:
         print(f"GitHub API error ({exc.code}): {exc.reason}", file=sys.stderr)
         return 1
@@ -212,6 +394,7 @@ def main() -> int:
         return 1
 
     write_orgs_json(username, orgs, updated_at)
+    write_projects_json(username, projects, updated_at)
 
     block = render_table(orgs)
     original = README_PATH.read_text(encoding="utf-8")
@@ -220,13 +403,15 @@ def main() -> int:
     if updated != original:
         README_PATH.write_text(updated, encoding="utf-8")
         print(
-            f"Updated {README_PATH.name} and {ORGS_JSON_PATH.relative_to(ROOT_DIR)} "
-            f"({len(orgs)} public org(s), updated_at={updated_at})."
+            f"Updated {README_PATH.name}, {ORGS_JSON_PATH.relative_to(ROOT_DIR)} "
+            f"({len(orgs)} orgs), and {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} "
+            f"({len(projects)} projects) at {updated_at}."
         )
     else:
         print(
-            f"Updated {ORGS_JSON_PATH.relative_to(ROOT_DIR)} "
-            f"({len(orgs)} public org(s), updated_at={updated_at}); README.md unchanged."
+            f"Updated {ORGS_JSON_PATH.relative_to(ROOT_DIR)} ({len(orgs)} orgs) and "
+            f"{PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} ({len(projects)} projects) "
+            f"at {updated_at}; README.md unchanged."
         )
 
     return 0

@@ -1,0 +1,492 @@
+/* ==========================================================================
+ * Portfolio Extensions on top of Fluent 2 Base Tokens (fluent-tokens.css)
+ * Zero dependencies · Light & Neutral Dark · Design 1 / Design 2 Switch
+ * ========================================================================== */
+
+/* Topbar Design Switch (Top-Right Corner) */
+.design-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.55rem;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+
+.design-switch:hover {
+  border-color: var(--border-strong);
+  background-color: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.design-switch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.design-switch__label {
+  transition: color 0.14s ease;
+}
+
+.design-switch__label.is-active {
+  color: var(--brand);
+}
+
+.design-switch__track {
+  position: relative;
+  width: 30px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: var(--border-strong);
+  transition: background-color 0.16s ease;
+  flex-shrink: 0;
+}
+
+.design-switch[aria-checked='true'] .design-switch__track {
+  background-color: var(--brand);
+}
+
+.design-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  transition: transform 0.16s ease;
+}
+
+.design-switch[aria-checked='true'] .design-switch__thumb {
+  transform: translateX(14px);
+}
+
+/* ==========================================================================
+ * Section 1 — Portfolio Split Hero with Portrait
+ * ========================================================================== */
+
+.portfolio-hero {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  padding: 2.75rem 0 2.5rem;
+}
+
+.profile-card {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-card);
+}
+
+.profile-card__media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background-color: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.profile-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.profile-card__foot {
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+}
+
+.profile-card__handle {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.profile-card__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+}
+
+.hero__quote {
+  margin: 1rem 0 0;
+  padding: 0.7rem 0.95rem;
+  border-left: 3px solid var(--brand);
+  background-color: var(--bg-subtle);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  max-width: 68ch;
+}
+
+/* ==========================================================================
+ * Skills & Strengths Grid (Fluent Cards)
+ * ========================================================================== */
+
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.skill-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.15rem 1.25rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.skill-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.skill-card__title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.skill-card__desc {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+
+.skill-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: auto;
+}
+
+.skill-tag {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  padding: 0.16rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.skill-tag--primary {
+  border-color: var(--brand-border);
+  background-color: var(--brand-subtle);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+ * Section 2 — Bento Grid for Validated Public Projects
+ * ========================================================================== */
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.bento-card {
+  grid-column: span 4;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.bento-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.bento-card--wide {
+  grid-column: span 7;
+}
+
+.bento-card--medium {
+  grid-column: span 5;
+}
+
+.bento-card--half {
+  grid-column: span 6;
+}
+
+.bento-card__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.bento-card--wide .bento-card__media {
+  aspect-ratio: 16 / 8.5;
+}
+
+.bento-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.bento-card__badges {
+  position: absolute;
+  top: 0.65rem;
+  left: 0.65rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.bento-card__owner {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  background-color: rgba(27, 26, 25, 0.84);
+  color: #f3f2f1;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.bento-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.15rem 1.25rem;
+  flex: 1;
+}
+
+.bento-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.bento-card__title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.bento-card__desc {
+  margin: 0;
+  font-size: 0.89rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.contract-box {
+  margin-top: 1.25rem;
+  text-align: left;
+  max-width: 660px;
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+ * Section 3 — Organizations Grid (from organizations.json)
+ * ========================================================================== */
+
+.orgs-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.org-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.org-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-card-hover);
+}
+
+.org-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.org-card__identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.org-card__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.org-card__name {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.org-card__login {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-tertiary);
+}
+
+/* ==========================================================================
+ * Design 2 Container (Ready for custom layout)
+ * ========================================================================== */
+
+.design-view[hidden] {
+  display: none !important;
+}
+
+.design-2-placeholder {
+  padding: 4.5rem 0;
+}
+
+.design-2-card {
+  max-width: 680px;
+  margin-inline: auto;
+  padding: 2rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.design-2-card h2 {
+  margin: 0.5rem 0 0.65rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.design-2-card p {
+  margin: 0 0 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.94rem;
+}
+
+/* ==========================================================================
+ * Responsive Refinements
+ * ========================================================================== */
+
+@media (max-width: 980px) {
+  .portfolio-hero {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .bento-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .bento-card,
+  .bento-card--wide,
+  .bento-card--medium,
+  .bento-card--half {
+    grid-column: span 3;
+  }
+
+  .bento-card--wide {
+    grid-column: span 6;
+  }
+}
+
+@media (max-width: 720px) {
+  .portfolio-hero {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding: 2rem 0 2rem;
+  }
+
+  .profile-card {
+    max-width: 260px;
+  }
+
+  .bento-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .bento-card,
+  .bento-card--wide,
+  .bento-card--medium,
+  .bento-card--half {
+    grid-column: span 1;
+  }
+
+  .design-switch__text-short {
+    display: inline;
+  }
+
+  .design-switch__text-full {
+    display: none;
+  }
+}
+
+@media (min-width: 721px) {
+  .design-switch__text-short {
+    display: none;
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "username": "Tsurematsu",
+  "updated_at": "2026-12-08T03:27:46Z",
+  "schema": {
+    "filename": "portfolio.json",
+    "required_fields": [
+      "descripcion",
+      "imagenTarget",
+      "Tools"
+    ]
+  },
+  "count": 0,
+  "projects": []
+}
