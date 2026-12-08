@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <strong>Desarrollador e Ingeniero de Infraestructura · Orientado a Developer Experience (DX)</strong>
+  <strong>Desarrollador Backend · Infraestructura &amp; Developer Experience (DX)</strong>
 </p>
 
-Construyo plataformas portables, resilientes y fáciles de mantener, enfocándome en que los equipos puedan desarrollar sobre ellas sin fricción. En mi tiempo libre diseño herramientas, templates y flujos que hacen que desarrollar y operar sea más simple, predecible y seguro.
+Desarrollador **Backend** enfocado en construir APIs, servicios escalables y arquitecturas limpias y portables con lenguajes de entorno empresarial (**TypeScript / Node.js, Java, Python, C#, PostgreSQL**). Como segundo enfoque, trabajo en **Infraestructura y Developer Experience (DX)**: contenedores, plataformas resilientes y flujos reproducibles que permiten a los equipos desarrollar y desplegar sin fricción.
 
-> Empecé preguntándome cómo funciona **k3s** y terminé construyendo un ecosistema completo para operarlo. Me gusta entender lo que hay debajo, probarlo hasta el límite y automatizar solo cuando ya sé cuál es la forma estable.
+> Me gusta entender lo que hay debajo de cada servicio, probarlo hasta el límite y automatizar solo cuando ya sé cuál es la forma estable: empecé preguntándome cómo funciona **k3s** y terminé construyendo un ecosistema completo para operarlo.
 
 ---
 
@@ -57,22 +57,24 @@ Más allá de la infraestructura, trabajo en todo aquello que reduce la carga co
 
 ## Tecnologías
 
-**Infraestructura y Redes**
+**Backend, Lenguajes Empresariales y Datos**
+
+![TypeScript](./assets/badges/typescript.svg)
+![Node.js](./assets/badges/nodejs.svg)
+![Java](./assets/badges/java.svg)
+![Python](./assets/badges/python.svg)
+![.NET / C#](./assets/badges/dotnet.svg)
+![PostgreSQL](./assets/badges/postgresql.svg)
+![Nx](./assets/badges/nx.svg)
+![Lit](./assets/badges/lit.svg)
+
+**Infraestructura, Contenedores y Redes (DX)**
 
 ![Kubernetes / k3s](./assets/badges/kubernetes.svg)
 ![Podman](./assets/badges/podman.svg)
 ![Headscale / Tailscale](./assets/badges/tailscale.svg)
 ![Cloudflare Tunnel](./assets/badges/cloudflare.svg)
 ![WireGuard](./assets/badges/wireguard.svg)
-
-**Desarrollo y Datos**
-
-![TypeScript](./assets/badges/typescript.svg)
-![Node.js](./assets/badges/nodejs.svg)
-![Nx](./assets/badges/nx.svg)
-![Lit](./assets/badges/lit.svg)
-![Java](./assets/badges/java.svg)
-![PostgreSQL](./assets/badges/postgresql.svg)
 
 <!-- Puedes añadir más tecnologías aquí -->
 
