@@ -531,6 +531,9 @@
   let hoveredNode = null;
   let selectedNode = null;
   let autoReorgTimer = null;
+  let harmonyInnerEdges = [];
+  let harmonyOuterMap = new Map();
+  let harmonyStep = 0;
 
   const stressState = {
     hops: [],
@@ -549,15 +552,17 @@
     stressState.wasStressed = true;
     stageEl?.classList.add('is-stressed');
 
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 12; i += 1) {
       if (edges.length === 0) break;
       const edge = pick(edges);
       pulses.push({
         edge,
-        t: 0,
-        speed: rand(0.018, 0.032),
+        t: rand(0, 0.25),
+        speed: rand(0.02, 0.036),
         reverse: Math.random() > 0.5,
         color: '#e11d48',
+        halo: 'rgba(225, 29, 72, 0.25)',
+        radius: 3.3,
       });
     }
 
@@ -694,6 +699,8 @@
 
   function buildEdges() {
     edges = [];
+    harmonyInnerEdges = [];
+    harmonyOuterMap = new Map();
     const core = nodes.find((n) => n.kind === 'core');
     const ring1 = nodes.filter((n) => n.ring === 1);
     const ring2 = nodes.filter((n) => n.ring === 2);
@@ -725,16 +732,85 @@
     });
   }
 
-  function spawnPulse(fromEdge = null) {
+  function layoutHarmony(centerNode) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const drawerOffset = w > 980 ? 185 : 0;
+    const cx = (w - drawerOffset * 2) * 0.5;
+    const cy = h * 0.52;
+    const usableW = w - drawerOffset * 2;
+    const minDim = Math.min(usableW, h - 100);
+    const scale = clamp(minDim / 740, 0.58, 1.05);
+
+    centerNode.homeX = cx;
+    centerNode.homeY = cy;
+
+    const others = nodes.filter((n) => n !== centerNode);
+    const innerCount = Math.min(6, others.length);
+    const inner = others.slice(0, innerCount);
+    const outer = others.slice(innerCount);
+
+    const r1 = Math.min(usableW * 0.25, 200 * scale);
+    const r2 = Math.min(usableW * 0.43, 345 * scale);
+
+    inner.forEach((node, i) => {
+      const angle = -Math.PI / 2 + (i / inner.length) * Math.PI * 2;
+      node.homeX = clamp(cx + Math.cos(angle) * r1, 74, w - (w > 980 ? 410 : 74));
+      node.homeY = clamp(cy + Math.sin(angle) * r1 * 0.88, 108, h - 92);
+    });
+
+    outer.forEach((node, i) => {
+      const angle = -Math.PI / 2 + Math.PI / Math.max(outer.length, 1) + (i / Math.max(outer.length, 1)) * Math.PI * 2;
+      node.homeX = clamp(cx + Math.cos(angle) * r2, 74, w - (w > 980 ? 410 : 74));
+      node.homeY = clamp(cy + Math.sin(angle) * r2 * 0.84, 108, h - 92);
+    });
+
+    edges = [];
+    harmonyInnerEdges = [];
+    harmonyOuterMap = new Map();
+
+    inner.forEach((node, i) => {
+      const radialEdge = { a: centerNode, b: node, strength: 0.85, harmonyLayer: 1 };
+      edges.push(radialEdge);
+      harmonyInnerEdges.push(radialEdge);
+      edges.push({ a: node, b: inner[(i + 1) % inner.length], strength: 0.42, harmonyLayer: 0 });
+    });
+
+    outer.forEach((node, i) => {
+      let nearest = inner[0];
+      let bestDist = Infinity;
+      inner.forEach((inn) => {
+        const d = Math.hypot(node.homeX - inn.homeX, node.homeY - inn.homeY);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = inn;
+        }
+      });
+      if (nearest) {
+        const outEdge = { a: nearest, b: node, strength: 0.65, harmonyLayer: 2 };
+        edges.push(outEdge);
+        if (!harmonyOuterMap.has(nearest.id)) harmonyOuterMap.set(nearest.id, []);
+        harmonyOuterMap.get(nearest.id).push(outEdge);
+      }
+      if (outer.length > 2) {
+        edges.push({ a: node, b: outer[(i + 1) % outer.length], strength: 0.28, harmonyLayer: 0 });
+      }
+    });
+  }
+
+  function spawnPulse(fromEdge = null, opts = {}) {
     if (edges.length === 0) return;
     const edge = fromEdge || pick(edges);
-    const reverse = Math.random() > 0.5;
+    const reverse = opts.reverse !== undefined ? opts.reverse : Math.random() > 0.5;
     pulses.push({
       edge,
       t: 0,
-      speed: rand(0.007, 0.016),
+      speed: opts.speed || rand(0.007, 0.016),
       reverse,
-      color: edge.b.color || '#0f6cbd',
+      color: opts.color || edge.b.color || '#0f6cbd',
+      halo: opts.halo || 'rgba(15, 108, 189, 0.16)',
+      radius: opts.radius || 3,
+      cascadeToOuter: Boolean(opts.cascadeToOuter),
     });
   }
 
@@ -742,6 +818,32 @@
     if (!drawerEl || !drawerTitle || !drawerEyebrow || !drawerBody || !drawerActions) return;
     selectedNode = node;
     nodes.forEach((n) => n.el?.classList.toggle('is-active', n === node));
+
+    // Entrar en modo armonía: calma cualquier estrés y lleva el nodo seleccionado al centro
+    stressState.level = 0;
+    stressState.activeUntil = 0;
+    stressState.wasStressed = false;
+    stageEl?.classList.remove('is-stressed');
+    stageEl?.classList.add('is-harmony');
+
+    pulses = [];
+    harmonyStep = 0;
+    layoutHarmony(node);
+
+    // Primera oleada armónica sincronizada en verde saliendo desde el centro
+    harmonyInnerEdges.forEach((edge, idx) => {
+      setTimeout(() => {
+        if (selectedNode !== node) return;
+        spawnPulse(edge, {
+          reverse: false,
+          speed: 0.015,
+          color: '#10b981',
+          halo: 'rgba(16, 185, 129, 0.26)',
+          radius: 3.4,
+          cascadeToOuter: true,
+        });
+      }, idx * 120);
+    });
 
     drawerEyebrow.textContent = node.drawerEyebrow || node.kicker || 'Nodo';
     drawerTitle.textContent = node.title;
@@ -829,10 +931,19 @@
 
   function closeDrawer() {
     if (!drawerEl) return;
+    const wasSelected = Boolean(selectedNode);
     drawerEl.classList.remove('is-open');
     drawerEl.setAttribute('aria-hidden', 'true');
     selectedNode = null;
     nodes.forEach((n) => n.el?.classList.remove('is-active'));
+    stageEl?.classList.remove('is-harmony');
+
+    if (wasSelected) {
+      pulses = [];
+      layoutConstellation(false, false);
+      buildEdges();
+      scheduleAutoReorganize();
+    }
   }
 
   drawerClose?.addEventListener('click', closeDrawer);
@@ -1030,21 +1141,23 @@
       }
     }
     const sLevel = stressState.level;
+    const isHarmony = Boolean(selectedNode);
     const cx = w * 0.5;
     const cy = h * 0.52;
 
     // 1. Física de nodos hexagonales
     for (let i = 0; i < nodes.length; i += 1) {
       const n = nodes[i];
-      // Respiración / deriva orgánica aleatoria
-      const driftX = Math.sin(t * n.driftSpeedX + n.phaseX) * n.driftAmp;
-      const driftY = Math.cos(t * n.driftSpeedY + n.phaseY) * n.driftAmp;
+      // Respiración / deriva orgánica (en armonía se sincroniza suavemente)
+      const driftScale = isHarmony ? (n === selectedNode ? 0 : 0.22) : 1;
+      const driftX = Math.sin(t * (isHarmony ? 0.7 : n.driftSpeedX) + n.phaseX) * n.driftAmp * driftScale;
+      const driftY = Math.cos(t * (isHarmony ? 0.7 : n.driftSpeedY) + n.phaseY) * n.driftAmp * driftScale;
 
       let goalX = n.homeX + driftX;
       let goalY = n.homeY + driftY;
 
       // En estrés, los nodos se separan radialmente del centro buscando espacio
-      if (sLevel > 0.01 && n.kind !== 'core') {
+      if (!isHarmony && sLevel > 0.01 && n.kind !== 'core') {
         const odx = n.homeX - cx;
         const ody = n.homeY - cy;
         const odist = Math.hypot(odx, ody) || 1;
@@ -1053,8 +1166,8 @@
         goalY += (ody / odist) * spread;
       }
 
-      // Respuesta viva al cursor: atracción en calma, repulsión en estrés
-      if (pointer.active) {
+      // Respuesta viva al cursor: en calma atrae, en estrés repele, en armonía respeta la simetría
+      if (pointer.active && !isHarmony) {
         const dx = pointer.x - n.x;
         const dy = pointer.y - n.y;
         const dist = Math.hypot(dx, dy);
@@ -1133,12 +1246,19 @@
 
         ctx.beginPath();
         ctx.moveTo(e.a.x, e.a.y);
-        // Curva orgánica muy sutil que respira (y vibra ligeramente bajo estrés)
-        const bend =
-          Math.sin(t * (0.9 + sLevel * 14) + (e.a.phaseX || 0)) * (8 + sLevel * 9);
+        // Curva orgánica muy sutil (en armonía es casi recta y simétrica; en estrés vibra)
+        const bend = isHarmony
+          ? Math.sin(t * 0.65) * 2.5
+          : Math.sin(t * (0.9 + sLevel * 14) + (e.a.phaseX || 0)) * (8 + sLevel * 9);
         ctx.quadraticCurveTo(mx + bend, my - bend, e.b.x, e.b.y);
 
-        if (sLevel > 0.15) {
+        if (isHarmony) {
+          const isRadial = e.harmonyLayer === 1 || e.harmonyLayer === 2;
+          ctx.strokeStyle = isRadial
+            ? 'rgba(16, 185, 129, 0.34)'
+            : 'rgba(16, 185, 129, 0.16)';
+          ctx.lineWidth = isRadial ? 1.45 : 1;
+        } else if (sLevel > 0.15) {
           const stressAlpha = clamp(0.18 + sLevel * 0.34, 0.15, 0.55);
           ctx.strokeStyle = `rgba(225, 29, 72, ${stressAlpha.toFixed(3)})`;
           ctx.lineWidth = 1.4;
@@ -1154,7 +1274,7 @@
       });
 
       // Conexiones efímeras desde el cursor a los 2 nodos más cercanos
-      if (pointer.active) {
+      if (pointer.active && !isHarmony) {
         const near = nodes
           .map((n) => ({ n, d: Math.hypot(pointer.x - n.x, pointer.y - n.y) }))
           .filter((item) => item.d < 210)
@@ -1166,7 +1286,10 @@
           ctx.beginPath();
           ctx.moveTo(pointer.x, pointer.y);
           ctx.lineTo(n.x, n.y);
-          ctx.strokeStyle = `rgba(15, 108, 189, ${alpha.toFixed(3)})`;
+          ctx.strokeStyle =
+            sLevel > 0.15
+              ? `rgba(225, 29, 72, ${(alpha * 1.2).toFixed(3)})`
+              : `rgba(15, 108, 189, ${alpha.toFixed(3)})`;
           ctx.setLineDash([4, 5]);
           ctx.lineWidth = 1;
           ctx.stroke();
@@ -1174,8 +1297,36 @@
         });
       }
 
-      // Impulsos sinápticos periódicos
-      if (frame % 48 === 0 && pulses.length < 10) {
+      // Generación de paquetes según estado:
+      // 1) Armonía: danza ordenada en verde saliendo en rotación desde el nodo central
+      if (isHarmony && harmonyInnerEdges.length > 0) {
+        if (frame % 16 === 0 && pulses.length < 24) {
+          const edge = harmonyInnerEdges[harmonyStep % harmonyInnerEdges.length];
+          harmonyStep += 1;
+          spawnPulse(edge, {
+            reverse: false,
+            speed: 0.015,
+            color: '#10b981',
+            halo: 'rgba(16, 185, 129, 0.26)',
+            radius: 3.4,
+            cascadeToOuter: true,
+          });
+        }
+      } else if (sLevel > 0.15) {
+        // 2) Estrés: ráfaga intensa de paquetes rojos muy frecuentes entre todos los nodos
+        if (frame % 5 === 0 && pulses.length < 32) {
+          const burst = sLevel > 0.6 ? 2 : 1;
+          for (let k = 0; k < burst; k += 1) {
+            spawnPulse(null, {
+              speed: rand(0.02, 0.036),
+              color: '#e11d48',
+              halo: 'rgba(225, 29, 72, 0.26)',
+              radius: 3.3,
+            });
+          }
+        }
+      } else if (frame % 48 === 0 && pulses.length < 10) {
+        // 3) Normal: impulsos suaves periódicos
         spawnPulse();
       }
 
@@ -1183,6 +1334,21 @@
         const p = pulses[i];
         p.t += p.speed;
         if (p.t >= 1) {
+          // En armonía, cuando el paquete verde llega al anillo interior, continúa su danza hacia afuera
+          if (p.cascadeToOuter && isHarmony) {
+            const targetNode = p.reverse ? p.edge.a : p.edge.b;
+            const nextEdges = harmonyOuterMap.get(targetNode.id) || [];
+            nextEdges.forEach((outEdge) => {
+              spawnPulse(outEdge, {
+                reverse: false,
+                speed: 0.015,
+                color: '#059669',
+                halo: 'rgba(16, 185, 129, 0.22)',
+                radius: 3,
+                cascadeToOuter: false,
+              });
+            });
+          }
           pulses.splice(i, 1);
           continue;
         }
@@ -1193,13 +1359,13 @@
         const py = a.y + (b.y - a.y) * u;
 
         ctx.beginPath();
-        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.arc(px, py, p.radius || 3, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.fill();
 
         ctx.beginPath();
-        ctx.arc(px, py, 7, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(15, 108, 189, 0.16)';
+        ctx.arc(px, py, (p.radius || 3) * 2.35, 0, Math.PI * 2);
+        ctx.fillStyle = p.halo || 'rgba(15, 108, 189, 0.16)';
         ctx.fill();
       }
     }
@@ -1235,6 +1401,7 @@
   });
 
   recenterBtn?.addEventListener('click', () => {
+    if (selectedNode) closeDrawer();
     layoutConstellation(true, true);
     buildEdges();
     for (let i = 0; i < 4; i += 1) spawnPulse();
@@ -1252,8 +1419,12 @@
 
   window.addEventListener('resize', () => {
     resizeCanvas();
-    layoutConstellation(false);
-    buildEdges();
+    if (selectedNode) {
+      layoutHarmony(selectedNode);
+    } else {
+      layoutConstellation(false);
+      buildEdges();
+    }
   });
 
   function makeNode(config) {

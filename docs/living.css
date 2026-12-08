@@ -274,6 +274,29 @@ body {
   opacity: 0.92;
 }
 
+/* Estado de armonía (nodo seleccionado en el centro): calma ordenada en esmeralda */
+.living-stage.is-harmony .hex-shell {
+  animation-duration: 3.1s;
+}
+
+.living-stage.is-harmony .hex-node.is-active .hex-border {
+  background: #059669;
+}
+
+.living-stage.is-harmony .hex-node.is-active .hex-aura {
+  background: rgba(16, 185, 129, 0.24);
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.living-stage.is-harmony .hex-node.is-active .hex-shell {
+  filter: drop-shadow(0 14px 30px rgba(16, 185, 129, 0.26));
+}
+
+.living-stage.is-harmony .thought-stream__cue {
+  color: #059669;
+}
+
 @keyframes hex-lub-dub {
   0%, 100% { transform: scale(1); }
   12% { transform: scale(1.055); }
