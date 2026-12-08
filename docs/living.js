@@ -16,6 +16,14 @@
   const rand = (min, max) => min + Math.random() * (max - min);
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  function shuffle(arr) {
+    const copy = arr.slice();
+    for (let i = copy.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -214,6 +222,15 @@
     recenter: [
       '¿Reordenar el pulso? Un pequeño empujón aleatorio y la constelación busca nuevo equilibrio.',
       'Cambiar el orden también cambia las conexiones que alcanzas a ver.',
+    ],
+
+    reorganize: [
+      'Me acomodo un poco… quedarse quieto tanto rato le quita vida a esto.',
+      'Cambiando de postura; a veces mover las piezas revela otras conexiones.',
+      'Reorganizando la constelación mientras no estás sosteniendo ningún nodo.',
+      'Un pequeño respiro y nuevo equilibrio… así se sienten los sistemas que evolucionan.',
+      'Las ideas rara vez se quedan en el mismo sitio demasiado tiempo.',
+      'Probando otra geometría; si algún hexágono te llama la atención, solo acerca el cursor y me quedo quieto.',
     ],
   };
 
@@ -496,6 +513,7 @@
   let ambientHexes = [];
   let hoveredNode = null;
   let selectedNode = null;
+  let autoReorgTimer = null;
 
   function resizeCanvas() {
     if (!canvas || !ctx) return;
@@ -520,7 +538,7 @@
     }));
   }
 
-  function layoutConstellation(randomizeJitter = false) {
+  function layoutConstellation(randomizeJitter = false, shuffleOrder = false) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const cx = w * 0.5;
@@ -528,8 +546,10 @@
     const minDim = Math.min(w, h - 90);
     const scale = clamp(minDim / 780, 0.62, 1.12);
 
-    const ring1 = nodes.filter((n) => n.ring === 1);
-    const ring2 = nodes.filter((n) => n.ring === 2);
+    const rawRing1 = nodes.filter((n) => n.ring === 1);
+    const rawRing2 = nodes.filter((n) => n.ring === 2);
+    const ring1 = shuffleOrder ? shuffle(rawRing1) : rawRing1;
+    const ring2 = shuffleOrder ? shuffle(rawRing2) : rawRing2;
 
     const core = nodes.find((n) => n.kind === 'core');
     if (core) {
@@ -543,7 +563,11 @@
 
     const r1x = Math.min(w * 0.24, 215 * scale);
     const r1y = Math.min((h - 140) * 0.25, 175 * scale);
-    const r1Offset = randomizeJitter ? rand(-0.35, 0.35) : -Math.PI / 2;
+    const r1Offset = shuffleOrder
+      ? rand(0, Math.PI * 2)
+      : randomizeJitter
+        ? rand(-0.35, 0.35)
+        : -Math.PI / 2;
 
     ring1.forEach((node, i) => {
       const angle = r1Offset + (i / ring1.length) * Math.PI * 2 + rand(-0.08, 0.08);
@@ -558,7 +582,11 @@
 
     const r2x = Math.min(w * 0.41, 395 * scale);
     const r2y = Math.min((h - 135) * 0.39, 295 * scale);
-    const r2Offset = randomizeJitter ? rand(-0.4, 0.4) : -Math.PI / 2 + Math.PI / Math.max(ring2.length, 4);
+    const r2Offset = shuffleOrder
+      ? rand(0, Math.PI * 2)
+      : randomizeJitter
+        ? rand(-0.4, 0.4)
+        : -Math.PI / 2 + Math.PI / Math.max(ring2.length, 4);
 
     ring2.forEach((node, i) => {
       const angle = r2Offset + (i / Math.max(ring2.length, 1)) * Math.PI * 2 + rand(-0.07, 0.07);
@@ -570,6 +598,31 @@
         node.y = node.homeY;
       }
     });
+  }
+
+  function scheduleAutoReorganize(customDelayMs = null) {
+    if (autoReorgTimer) {
+      clearTimeout(autoReorgTimer);
+      autoReorgTimer = null;
+    }
+    const waitMs = customDelayMs !== null ? customDelayMs : rand(12000, 24000);
+    autoReorgTimer = setTimeout(() => {
+      if (hoveredNode || selectedNode || document.hidden) {
+        // Si el cursor está sobre un hexágono o hay un panel abierto, pospone suavemente
+        scheduleAutoReorganize(rand(3500, 6000));
+        return;
+      }
+
+      layoutConstellation(true, true);
+      buildEdges();
+      for (let i = 0; i < 4; i += 1) spawnPulse();
+
+      if (performance.now() - thoughtState.lastSpokenAt > 3500) {
+        speakThought('reorganize', {}, 'reorganizando el pulso', true);
+      }
+
+      scheduleAutoReorganize();
+    }, waitMs);
   }
 
   function buildEdges() {
@@ -1062,10 +1115,11 @@
   });
 
   recenterBtn?.addEventListener('click', () => {
-    layoutConstellation(true);
+    layoutConstellation(true, true);
     buildEdges();
     for (let i = 0; i < 4; i += 1) spawnPulse();
     speakThought('recenter', {}, 'reordenando', true);
+    scheduleAutoReorganize();
   });
 
   document.getElementById('design-switch-link')?.addEventListener('click', () => {
@@ -1198,6 +1252,7 @@
 
     speakThought('idle', {}, 'despertando en voz alta', true);
     scheduleIdleThought();
+    scheduleAutoReorganize();
     requestAnimationFrame(tick);
   }
 
