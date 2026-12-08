@@ -59,20 +59,20 @@ Más allá de la infraestructura, trabajo en todo aquello que reduce la carga co
 
 **Infraestructura y Redes**
 
-![Kubernetes](https://img.shields.io/badge/Kubernetes_%2F_k3s-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
-![Podman](https://img.shields.io/badge/Podman-892CA0?style=flat-square&logo=podman&logoColor=white)
-![Tailscale / Headscale](https://img.shields.io/badge/Headscale_%2F_Tailscale-242424?style=flat-square&logo=tailscale&logoColor=white)
-![Cloudflare Tunnel](https://img.shields.io/badge/Cloudflare_Tunnel-F38020?style=flat-square&logo=cloudflare&logoColor=white)
-![WireGuard](https://img.shields.io/badge/WireGuard-88171A?style=flat-square&logo=wireguard&logoColor=white)
+![Kubernetes / k3s](./assets/badges/kubernetes.svg)
+![Podman](./assets/badges/podman.svg)
+![Headscale / Tailscale](./assets/badges/tailscale.svg)
+![Cloudflare Tunnel](./assets/badges/cloudflare.svg)
+![WireGuard](./assets/badges/wireguard.svg)
 
 **Desarrollo y Datos**
 
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=nodedotjs&logoColor=white)
-![Nx](https://img.shields.io/badge/Nx-143055?style=flat-square&logo=nx&logoColor=white)
-![Lit](https://img.shields.io/badge/Lit-324FFF?style=flat-square&logo=lit&logoColor=white)
-![Java](https://img.shields.io/badge/Java-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![TypeScript](./assets/badges/typescript.svg)
+![Node.js](./assets/badges/nodejs.svg)
+![Nx](./assets/badges/nx.svg)
+![Lit](./assets/badges/lit.svg)
+![Java](./assets/badges/java.svg)
+![PostgreSQL](./assets/badges/postgresql.svg)
 
 <!-- Puedes añadir más tecnologías aquí -->
 
@@ -80,7 +80,6 @@ Más allá de la infraestructura, trabajo en todo aquello que reduce la carga co
 
 ## Contacto
 
-[![GitHub](https://img.shields.io/badge/GitHub-Tsurematsu-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/Tsurematsu)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-Conectar-0A66C2?style=flat-square)](https://linkedin.com/in/tu-usuario)
-[![Email](https://img.shields.io/badge/Email-Contacto-EA4335?style=flat-square&logo=gmail&logoColor=white)](mailto:tu-correo@ejemplo.com)
-[![Sitio Web](https://img.shields.io/badge/Web-Portafolio-222222?style=flat-square&logo=googlechrome&logoColor=white)](https://tu-sitio.com)
+[![GitHub](./assets/badges/github.svg)](https://github.com/Tsurematsu)
+[![LinkedIn](./assets/badges/linkedin.svg)](https://www.linkedin.com/in/jose-daniel-solano-garcia-751634246/)
+[![Email](./assets/badges/email.svg)](mailto:daniel120802@gmail.com)
