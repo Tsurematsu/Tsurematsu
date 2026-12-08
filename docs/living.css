@@ -254,6 +254,26 @@ body {
   animation-duration: calc(var(--beat-duration, 2.7s) * 0.65);
 }
 
+/* Estado de estrés: latido acelerado y halo tenso */
+.living-stage.is-stressed .hex-shell {
+  animation-duration: 0.42s !important;
+  filter: drop-shadow(0 10px 24px rgba(225, 29, 72, 0.2));
+}
+
+.living-stage.is-stressed .hex-border {
+  background: rgba(225, 29, 72, 0.52);
+}
+
+.living-stage.is-stressed .hex-aura {
+  background: rgba(225, 29, 72, 0.16);
+  opacity: 0.9;
+}
+
+.living-stage.is-stressed .thought-stream__cue {
+  color: #be123c;
+  opacity: 0.92;
+}
+
 @keyframes hex-lub-dub {
   0%, 100% { transform: scale(1); }
   12% { transform: scale(1.055); }

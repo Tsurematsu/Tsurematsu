@@ -232,6 +232,22 @@
       'Las ideas rara vez se quedan en el mismo sitio demasiado tiempo.',
       'Probando otra geometría; si algún hexágono te llama la atención, solo acerca el cursor y me quedo quieto.',
     ],
+
+    stress: [
+      '¡Ey, más despacio! Demasiados saltos a la vez… nos estás estresando.',
+      'Espera, espera… uno por uno, que así nos mareamos todos.',
+      'Demasiados cambios de contexto en tres segundos. Necesitamos aire.',
+      '¡Calma! Así es como se satura un servidor en producción… déjame respirar.',
+      'Uf, demasiados estímulos juntos… nos separamos un momento hasta que baje el pulso.',
+      '¡Alto ahí! El multitarea extremo también estresa a los hexágonos.',
+    ],
+
+    stressRecover: [
+      'Uf… ya pasó. Pulso estable otra vez.',
+      'Listo, volvemos a la normalidad… más despacio esta vez.',
+      'Respiración normal restaurada. Ahora sí, ¿cuál querías mirar con calma?',
+      'Ya bajó el estrés… volvemos a acercarnos poco a poco.',
+    ],
   };
 
   /* ========================================================================
@@ -489,6 +505,7 @@
   /* ========================================================================
    * 5. Escenario Hexagonal, Física Orgánica y Sinapsis en Canvas
    * ======================================================================== */
+  const stageEl = document.getElementById('living-stage');
   const canvas = document.getElementById('synapse-canvas');
   const ctx = canvas?.getContext('2d');
   const hexLayer = document.getElementById('hex-layer');
@@ -514,6 +531,56 @@
   let hoveredNode = null;
   let selectedNode = null;
   let autoReorgTimer = null;
+
+  const stressState = {
+    hops: [],
+    lastNodeId: null,
+    level: 0,
+    activeUntil: 0,
+    cooldownUntil: 0,
+    wasStressed: false,
+  };
+
+  function triggerStress(now) {
+    stressState.hops = [];
+    stressState.level = 1;
+    stressState.activeUntil = now + rand(4200, 5600);
+    stressState.cooldownUntil = stressState.activeUntil + 3200;
+    stressState.wasStressed = true;
+    stageEl?.classList.add('is-stressed');
+
+    for (let i = 0; i < 8; i += 1) {
+      if (edges.length === 0) break;
+      const edge = pick(edges);
+      pulses.push({
+        edge,
+        t: 0,
+        speed: rand(0.018, 0.032),
+        reverse: Math.random() > 0.5,
+        color: '#e11d48',
+      });
+    }
+
+    speakThought('stress', {}, 'pulso alterado · estrés', true);
+  }
+
+  function recordNodeHop(node) {
+    const now = performance.now();
+    if (node.id === stressState.lastNodeId) return false;
+    stressState.lastNodeId = node.id;
+
+    if (now < stressState.activeUntil) return true;
+    if (now < stressState.cooldownUntil) return false;
+
+    stressState.hops = stressState.hops.filter((t) => now - t <= 3200);
+    stressState.hops.push(now);
+
+    if (stressState.hops.length >= 5) {
+      triggerStress(now);
+      return true;
+    }
+    return false;
+  }
 
   function resizeCanvas() {
     if (!canvas || !ctx) return;
@@ -607,8 +674,8 @@
     }
     const waitMs = customDelayMs !== null ? customDelayMs : rand(12000, 24000);
     autoReorgTimer = setTimeout(() => {
-      if (hoveredNode || selectedNode || document.hidden) {
-        // Si el cursor está sobre un hexágono o hay un panel abierto, pospone suavemente
+      if (hoveredNode || selectedNode || document.hidden || stressState.level > 0.05) {
+        // Si el cursor está sobre un hexágono, hay panel abierto o está estresado, pospone suavemente
         scheduleAutoReorganize(rand(3500, 6000));
         return;
       }
@@ -830,7 +897,10 @@
 
       btn.addEventListener('mouseenter', () => {
         hoveredNode = node;
-        speakForNode(node);
+        const stressedNow = recordNodeHop(node);
+        if (!stressedNow) {
+          speakForNode(node);
+        }
         // Lanza impulsos sinápticos en las aristas conectadas a este nodo
         edges
           .filter((e) => e.a === node || e.b === node)
@@ -945,6 +1015,24 @@
     const w = window.innerWidth;
     const h = window.innerHeight;
 
+    const now = performance.now();
+    if (now < stressState.activeUntil) {
+      stressState.level = 1;
+    } else if (stressState.level > 0) {
+      stressState.level *= 0.945;
+      if (stressState.level < 0.03) {
+        stressState.level = 0;
+        if (stressState.wasStressed) {
+          stressState.wasStressed = false;
+          stageEl?.classList.remove('is-stressed');
+          speakThought('stressRecover', {}, 'volviendo a la calma', true);
+        }
+      }
+    }
+    const sLevel = stressState.level;
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+
     // 1. Física de nodos hexagonales
     for (let i = 0; i < nodes.length; i += 1) {
       const n = nodes[i];
@@ -955,40 +1043,67 @@
       let goalX = n.homeX + driftX;
       let goalY = n.homeY + driftY;
 
-      // Respuesta viva al cursor: sutil atracción a media distancia + leve desplazamiento al centro
+      // En estrés, los nodos se separan radialmente del centro buscando espacio
+      if (sLevel > 0.01 && n.kind !== 'core') {
+        const odx = n.homeX - cx;
+        const ody = n.homeY - cy;
+        const odist = Math.hypot(odx, ody) || 1;
+        const spread = (n.ring === 1 ? 82 : 110) * sLevel;
+        goalX += (odx / odist) * spread;
+        goalY += (ody / odist) * spread;
+      }
+
+      // Respuesta viva al cursor: atracción en calma, repulsión en estrés
       if (pointer.active) {
         const dx = pointer.x - n.x;
         const dy = pointer.y - n.y;
         const dist = Math.hypot(dx, dy);
         if (dist > 1 && dist < 290) {
-          const factor = (1 - dist / 290) * (n.kind === 'core' ? 10 : 22);
-          goalX += (dx / dist) * factor;
-          goalY += (dy / dist) * factor;
+          if (sLevel > 0.15) {
+            const flee = (1 - dist / 290) * 68 * sLevel;
+            goalX -= (dx / dist) * flee;
+            goalY -= (dy / dist) * flee;
+          } else {
+            const factor = (1 - dist / 290) * (n.kind === 'core' ? 10 : 22);
+            goalX += (dx / dist) * factor;
+            goalY += (dy / dist) * factor;
+          }
         }
       }
 
-      // Anticolisión suave entre hexágonos
+      // Anticolisión suave entre hexágonos (se amplifica durante el estrés para separarse entre sí)
       for (let j = 0; j < nodes.length; j += 1) {
         if (i === j) continue;
         const other = nodes[j];
         const rx = n.x - other.x;
         const ry = n.y - other.y;
         const dist = Math.hypot(rx, ry) || 1;
-        const minSpace = ((n.size + other.size) * 0.54) * (w <= 720 ? 0.78 : 1);
+        const baseSpace = ((n.size + other.size) * 0.54) * (w <= 720 ? 0.78 : 1);
+        const minSpace = baseSpace * (1 + 0.58 * sLevel);
         if (dist < minSpace) {
-          const push = (minSpace - dist) * 0.12;
+          const push = (minSpace - dist) * (0.12 + 0.14 * sLevel);
           goalX += (rx / dist) * push;
           goalY += (ry / dist) * push;
         }
       }
 
-      n.vx = (n.vx + (goalX - n.x) * 0.045) * 0.82;
-      n.vy = (n.vy + (goalY - n.y) * 0.045) * 0.82;
+      n.vx = (n.vx + (goalX - n.x) * (0.045 + 0.03 * sLevel)) * 0.82;
+      n.vy = (n.vy + (goalY - n.y) * (0.045 + 0.03 * sLevel)) * 0.82;
       n.x = clamp(n.x + n.vx, 58, w - 58);
       n.y = clamp(n.y + n.vy, 92, h - 72);
 
+      // Vibración rápida de estrés
+      const vibX =
+        sLevel > 0.02
+          ? (Math.sin(t * 62 + n.phaseX * 7) + rand(-0.45, 0.45)) * 5.4 * sLevel
+          : 0;
+      const vibY =
+        sLevel > 0.02
+          ? (Math.cos(t * 58 + n.phaseY * 7) + rand(-0.45, 0.45)) * 5.4 * sLevel
+          : 0;
+
       if (n.el) {
-        n.el.style.transform = `translate3d(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        n.el.style.transform = `translate3d(${(n.x + vibX).toFixed(1)}px, ${(n.y + vibY).toFixed(1)}px, 0) translate(-50%, -50%)`;
       }
     }
 
@@ -1018,11 +1133,16 @@
 
         ctx.beginPath();
         ctx.moveTo(e.a.x, e.a.y);
-        // Curva orgánica muy sutil que respira
-        const bend = Math.sin(t * 0.9 + (e.a.phaseX || 0)) * 8;
+        // Curva orgánica muy sutil que respira (y vibra ligeramente bajo estrés)
+        const bend =
+          Math.sin(t * (0.9 + sLevel * 14) + (e.a.phaseX || 0)) * (8 + sLevel * 9);
         ctx.quadraticCurveTo(mx + bend, my - bend, e.b.x, e.b.y);
 
-        if (isHighlighted) {
+        if (sLevel > 0.15) {
+          const stressAlpha = clamp(0.18 + sLevel * 0.34, 0.15, 0.55);
+          ctx.strokeStyle = `rgba(225, 29, 72, ${stressAlpha.toFixed(3)})`;
+          ctx.lineWidth = 1.4;
+        } else if (isHighlighted) {
           ctx.strokeStyle = 'rgba(15, 108, 189, 0.55)';
           ctx.lineWidth = 1.9;
         } else {
