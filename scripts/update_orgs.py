@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update the Organizations section in README.md from public GitHub org memberships."""
+"""Update the Organizations section in README.md and export docs/organizations.json."""
 
 from __future__ import annotations
 
@@ -9,12 +9,15 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 START_MARKER = "<!-- ORGS:START -->"
 END_MARKER = "<!-- ORGS:END -->"
-README_PATH = Path(__file__).resolve().parent.parent / "README.md"
+ROOT_DIR = Path(__file__).resolve().parent.parent
+README_PATH = ROOT_DIR / "README.md"
+ORGS_JSON_PATH = ROOT_DIR / "docs" / "organizations.json"
 
 
 def github_get(url: str, token: str | None) -> Any:
@@ -44,13 +47,15 @@ def fetch_public_orgs(username: str, token: str | None) -> list[dict[str, Any]]:
         for item in batch:
             login = item["login"]
             detail = github_get(f"https://api.github.com/orgs/{login}", token)
+            blog = (detail.get("blog") or "").strip() or None
             orgs.append(
                 {
                     "login": login,
                     "name": (detail.get("name") or login).strip(),
-                    "html_url": detail.get("html_url") or f"https://github.com/{login}",
-                    "avatar_url": detail.get("avatar_url") or item.get("avatar_url", ""),
                     "description": (detail.get("description") or "").strip(),
+                    "html_url": detail.get("html_url") or f"https://github.com/{login}",
+                    "blog": blog,
+                    "avatar_url": detail.get("avatar_url") or item.get("avatar_url", ""),
                     "public_repos": int(detail.get("public_repos") or 0),
                 }
             )
@@ -110,9 +115,24 @@ def update_readme(content: str, block: str) -> str:
     return pattern.sub(lambda _: replacement, content, count=1)
 
 
+def write_orgs_json(username: str, orgs: list[dict[str, Any]], updated_at: str) -> None:
+    ORGS_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "username": username,
+        "updated_at": updated_at,
+        "count": len(orgs),
+        "organizations": orgs,
+    }
+    ORGS_JSON_PATH.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+
+
 def main() -> int:
     username = os.environ.get("GITHUB_USERNAME", "Tsurematsu").strip()
     token = os.environ.get("GITHUB_TOKEN") or None
+    updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     try:
         orgs = fetch_public_orgs(username, token)
@@ -123,16 +143,24 @@ def main() -> int:
         print(f"Network error: {exc.reason}", file=sys.stderr)
         return 1
 
+    write_orgs_json(username, orgs, updated_at)
+
     block = render_table(orgs)
     original = README_PATH.read_text(encoding="utf-8")
     updated = update_readme(original, block)
 
-    if updated == original:
-        print(f"No changes needed ({len(orgs)} public org(s) found for {username}).")
-        return 0
+    if updated != original:
+        README_PATH.write_text(updated, encoding="utf-8")
+        print(
+            f"Updated {README_PATH.name} and {ORGS_JSON_PATH.relative_to(ROOT_DIR)} "
+            f"({len(orgs)} public org(s), updated_at={updated_at})."
+        )
+    else:
+        print(
+            f"Updated {ORGS_JSON_PATH.relative_to(ROOT_DIR)} "
+            f"({len(orgs)} public org(s), updated_at={updated_at}); README.md unchanged."
+        )
 
-    README_PATH.write_text(updated, encoding="utf-8")
-    print(f"Updated {README_PATH.name} with {len(orgs)} public org(s) for {username}.")
     return 0
 
 
