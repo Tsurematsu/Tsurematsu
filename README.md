@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/banner.png" alt="Jose Daniel Solano — Infrastructure, Platform Engineering & Developer Experience" width="100%" />
+  <img src="./assets/banner.png" alt="Jose Daniel Solano — Backend Engineering, Infrastructure & Developer Experience" width="100%" />
 </p>
 
 <p align="center">
