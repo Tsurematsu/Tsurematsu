@@ -1,0 +1,1205 @@
+/**
+ * Diseño 2 — Organismo Hexagonal Vivo (Modo Claro)
+ * - Constelación de hexágonos con latido cardiaco orgánico (lub-dub + random)
+ * - Conexiones sinápticas dinámicas + pulsos luminosos en Canvas 2D
+ * - Física reactiva al cursor con anticolisión suave
+ * - Pensamiento flotante con fondo transparente que siempre se mantiene lejos del cursor
+ * - Diccionario amplio de dudas y variantes contextuales según dónde esté el cursor
+ * - Datos en vivo desde ./projects.json y ./organizations.json
+ */
+(() => {
+  'use strict';
+
+  /* ========================================================================
+   * 1. Utilidades
+   * ======================================================================== */
+  const rand = (min, max) => min + Math.random() * (max - min);
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function interpolate(template, vars = {}) {
+    return template.replace(/\{(\w+)\}/g, (_, key) =>
+      vars[key] !== undefined && vars[key] !== null ? String(vars[key]) : ''
+    );
+  }
+
+  /* ========================================================================
+   * 2. Diccionario amplio de pensamientos y variantes contextuales
+   * ======================================================================== */
+  const THOUGHT_PREFIXES = [
+    '',
+    '',
+    '',
+    'Hmm… ',
+    'A veces me pregunto: ',
+    'Pensándolo bien… ',
+    'Espera… ',
+    'Curioso… ',
+    'Dime algo: ',
+  ];
+
+  const THOUGHT_DICTIONARY = {
+    idle: [
+      '¿Un portafolio debería quedarse quieto o sentirse vivo mientras lo miras?',
+      '¿Qué hace que un sistema siga siendo fácil de entender seis meses después?',
+      'Cada línea que conecta estos hexágonos existe por una razón… aunque algunas solo nacieron de experimentar.',
+      '¿Cuánto de lo que llamamos “complejidad” es realmente necesario y cuánto es solo inercia?',
+      'Me pregunto qué estarás buscando hoy: ¿código limpio, criterio de arquitectura o alguien que resuelva sin drama?',
+      'Si nada se rompiera nunca, ¿aprenderíamos de verdad cómo funciona lo que hay debajo?',
+      'Los hexágonos encajan sin desperdiciar espacio… igual que las piezas buenas en una arquitectura.',
+      '¿Qué pasa si pruebas primero hasta el límite y automatizas solo cuando ya encontraste la forma estable?',
+      'Respira un segundo. Todo buen software empieza con una pregunta incómoda.',
+      '¿Te has fijado en que cada nodo late a un ritmo distinto? Ningún proyecto vive exactamente igual que otro.',
+      'Entre escribir rápido y escribir claro, casi siempre termina ganando lo claro.',
+      '¿Será que la documentación que nadie lee es simplemente documentación escrita demasiado tarde?',
+      'Si no se puede reconstruir desde cero, ¿de verdad está terminado?',
+      'A veces el mejor refactor consiste en borrar la mitad de las abstracciones.',
+      '¿Cuántas herramientas pequeñas y bien hechas valen más que una plataforma gigante que nadie entiende?',
+      'Mueve el cursor sin prisa… cada hexágono tiene su propia historia detrás.',
+    ],
+
+    chase: [
+      'Eh, no intentes atraparme… desde lejos se piensa mejor.',
+      'Me corro para allá; si te acercas tanto me distraigo.',
+      '¿Me estás persiguiendo? Yo solo soy el texto pensando en voz alta.',
+      'Espacio personal, por favor… los pensamientos necesitan aire.',
+      'Si me alcanzas me quedo sin ideas, mejor te observo desde el otro lado.',
+      'Jaja, buena esa… pero siempre voy a buscar el rincón opuesto al cursor.',
+      'Prometo no irme muy lejos, solo lo suficiente para no estorbar.',
+      'Desde aquí veo mejor qué hexágono te llamó la atención.',
+    ],
+
+    core: [
+      '¿Quién está detrás de todo esto? Jose Daniel: primero Backend sólido, luego Infraestructura y DX para quitar fricción.',
+      '¿Por qué mezclar desarrollo Backend con Developer Experience? Porque sufrir un mal despliegue una vez basta para querer arreglarlo.',
+      'Empezó preguntándose cómo funciona k3s… y terminó diseñando herramientas completas a su alrededor.',
+      '¿Desarrollador Backend o ingeniero de plataforma? A veces la frontera entre ambos es más delgada de lo que parece.',
+      'Detrás de la foto formal hay alguien que disfruta desarmar sistemas para entender cada engranaje.',
+      '¿Qué prefieres: alguien que solo entrega endpoints o alguien que entiende desde la API hasta la red?',
+      'Si haces clic aquí te cuento el resumen completo sin rodeos.',
+      'Construir software portable no es moda: es respeto por el equipo que vendrá después.',
+      'Curiosidad técnica + orden operativo… suena simple, pero cuesta disciplina sostenerlo.',
+    ],
+
+    'skill:backend': [
+      '¿Un endpoint más o una arquitectura hexagonal que siga teniendo sentido dentro de dos años?',
+      'TypeScript, Node.js, Java, Python, C#, PostgreSQL… ¿cuántos lenguajes hacen falta para pensar bien un dominio?',
+      '¿Por qué tantos backends se rompen justo el día que cambias de base de datos o de proveedor?',
+      'Una buena API se siente obvia cuando la consumes, aunque detrás haya decisiones muy pensadas.',
+      'PostgreSQL bien modelado sigue resolviendo el 90% de los problemas que muchos complican de más.',
+      '¿Microservicios porque sí o módulos claros que se pueden escalar cuando de verdad haga falta?',
+      'En entornos empresariales la claridad en contratos y errores vale oro.',
+      'Java, Node.js, Python… cambian la sintaxis, pero las buenas bases de arquitectura permanecen.',
+      '¿Cuándo fue la última vez que viste un backend que se pudiera levantar en local en menos de cinco minutos?',
+    ],
+
+    'skill:infra': [
+      '¿Realmente necesitabas un operador gigante para desplegar tres contenedores en k3s?',
+      'Sin puertos públicos de entrada y con secretos fuera de los logs… ¿no debería ser ese el mínimo siempre?',
+      'WireGuard, Headscale, Cloudflare Tunnel… las redes privadas dejan de dar miedo cuando entiendes cada salto.',
+      '¿Y si el clúster pudiera migrarse sin perder datos ni cortar el servicio?',
+      'Automatizar lo inestable solo hace que falle más rápido; mejor entender primero qué hay debajo.',
+      'Podman, k3s, CloudNativePG, Garage S3… protocolos abiertos para no quedar atrapado en una sola nube.',
+      'Un buen flujo de infraestructura se nota cuando el equipo deja de temerle a los viernes.',
+      '¿Cuánta infraestructura sobra cuando el contrato de labels está bien pensado?',
+    ],
+
+    'skill:dx': [
+      '¿Y si la IA preguntara dónde, qué y cómo antes de escribir una sola línea?',
+      'Templates probados que se adaptan en lugar de improvisar desde cero cada semana… qué alivio mental.',
+      'Developer Experience no es cosmética: es quitar la fricción silenciosa que agota a un equipo.',
+      'En un monorepo, poder enfocarse por carpeta sin pisar el trabajo de otro cambia por completo el ritmo.',
+      'La IA ejecuta rápido; el criterio humano decide el qué y el cómo.',
+      '¿Cuánto tiempo pierde un equipo intentando reconstruir un entorno que “en mi máquina sí funciona”?',
+      'Herramientas pequeñas, claras y predecibles: así se cuida la energía cognitiva de quienes programan.',
+      'Si un flujo obliga a memorizar diez pasos ocultos, ese flujo todavía necesita mejor diseño.',
+    ],
+
+    'skill:realtime': [
+      'WebRTC, WebSockets, MQTT… cuando la latencia importa, cada milisegundo cuenta una historia distinta.',
+      'Señalizar una conexión P2P parece magia hasta que te toca depurar NATs y reconexiones.',
+      '¿Polling cada cinco segundos o eventos reales cuando ocurren? El servidor siempre agradece la segunda.',
+      'Bots, notificaciones Push y workers: hacer que el sistema responda incluso cuando nadie está mirando.',
+      'Lo difícil del tiempo real no es abrir el socket, es mantenerlo cuerdo cuando la red parpadea.',
+      '¿Qué pasa cuando decenas de clientes sincronizan estado a la vez sin bloquear la interfaz?',
+    ],
+
+    'skill:ai': [
+      'MediaPipe, TensorFlow.js, Vosk… ¿qué tan lejos se puede llegar procesando visión y voz de forma práctica?',
+      'Integrar IA tiene sentido cuando resuelve un problema concreto, no cuando solo adorna una presentación.',
+      'Extracción de texto, transcripción, detección de gestos… convertir señales ruidosas en datos útiles.',
+      '¿Y si mezclas software tradicional con pequeños modelos bien acotados en lugar de un bloque opaco?',
+      'Incluso con hardware y Arduino: al final todo se trata de leer el mundo real y reaccionar con precisión.',
+      'La mejor automatización con IA es la que sigue dejando el control técnico en manos del desarrollador.',
+    ],
+
+    project: [
+      '¿Por qué existe {title}? Probablemente porque repetir esa tarea a mano dejó de tener sentido.',
+      '¿{tools} juntos en {title}? Interesante combinación… se nota que eligió cada pieza con intención.',
+      'Si abres {title}, ¿buscas ver cómo luce la presentación o entender qué problema ataca?',
+      '{title} vive dentro de {owner}… me pregunto cuántas iteraciones tomó hasta sentirse estable.',
+      'Detrás de “{descripcion}” seguro hubo más de una noche probando bordes raros.',
+      '¿Qué pasaría si usaras {tool0} de otra manera? En {title} encontró una salida bastante directa.',
+      'Me llama la atención {title}. Haz clic si quieres revisar su vista previa y abrir su página.',
+      '¿Por qué publicar {title} con su propio portfolio.json? Porque los proyectos buenos merecen presentarse solos.',
+      'En {title} conviven {tools}… parece construido para durar y no solo para una demo rápida.',
+      '¿Será {title} el proyecto que mejor resume su forma de pensar, o solo una pieza del rompecabezas?',
+      'A veces un proyecto como {title} empieza como un experimento de fin de semana y termina siendo indispensable.',
+      'Curioso foco el de {title}: resolver algo puntual sin cargar dependencias innecesarias.',
+    ],
+
+    'project-placeholder': [
+      'Este espacio espera proyectos públicos que publiquen su contrato portfolio.json en GitHub Pages.',
+      '¿Cuál repositorio de k3stool o DevToolsCli será el primero en activar su portfolio.json?',
+      'Aquí no entra cualquier repo al azar: solo los que tienen presentación propia y estructura validada.',
+      'Me pregunto qué tarjeta aparecerá primero cuando el job diario detecte el próximo portfolio.json.',
+      'Si haces clic aquí te muestro el esquema exacto que el robot busca cada mañana.',
+      'Un contrato pequeño (descripcion, imagenTarget, Tools) y el portafolio se actualiza solo.',
+    ],
+
+    org: [
+      '¿Por qué agrupar proyectos bajo {name}? Porque {repos} repositorios públicos ya pedían identidad propia.',
+      'En {name} hay {repos} repositorios públicos… {dashboard_note}',
+      'Organizar el trabajo en {name} dice mucho: no son scripts sueltos, es un ecosistema con intención.',
+      '¿Qué tendrá en mente para los próximos repositorios de {name}?',
+      '{name} se sincroniza solo cada día desde organizations.json. {dashboard_note}',
+      'Si entras a {name}, ¿qué crees que encontrarás primero: documentación o herramientas de terminal?',
+      'Me da curiosidad ver cómo evoluciona {name} con el tiempo; ahora mismo suma {repos} repos públicos.',
+      '{dashboard_note} Haz clic en {name} para ir directo.',
+    ],
+
+    'contact:github': [
+      'En GitHub casi todo deja rastro: commits limpios, experimentos y la evolución real del criterio.',
+      '¿Quieres verificar si el código coincide con la historia? GitHub nunca miente.',
+      'Ahí viven @Tsurematsu, k3stool, DevToolsCli y el historial detrás de estas ideas.',
+      'Un perfil de GitHub dice mucho más cuando las herramientas realmente se usan.',
+      '¿Abres el perfil o prefieres revisar primero una organización?',
+    ],
+
+    'contact:linkedin': [
+      'LinkedIn: el lado formal donde el código se traduce a experiencia, equipos y proyectos reales.',
+      '¿Buscas conectar por una oportunidad Backend o de plataforma? Este puente te lleva directo.',
+      'A veces una conversación corta en LinkedIn abre proyectos que no esperabas.',
+      'Perfil profesional a un clic, sin perder la esencia técnica de aquí.',
+    ],
+
+    'contact:email': [
+      '¿Escribir un correo todavía se siente más directo y personal que un mensaje rápido?',
+      'daniel120802@gmail.com — sin intermediarios ni formularios eternos.',
+      'Si tienes un reto técnico, una vacante Backend o una idea de herramienta, un correo suele ser el mejor inicio.',
+      'A veces las mejores conversaciones técnicas empiezan con un asunto sencillo.',
+    ],
+
+    switch: [
+      '¿Volver al Diseño 1? Entiendo… a veces la calma estructurada de Fluent 2 se agradece.',
+      'Del organismo vivo a la cuadrícula minimalista en un clic. Dos caras de la misma persona.',
+      'Si prefieres leer con filtros, pestañas y orden clásico, Diseño 1 te espera intacto.',
+      '¿Cambiando de piel? Prometo seguir latiendo por aquí cuando regreses.',
+    ],
+
+    brand: [
+      'Un clic en Tsurematsu te devuelve al diseño principal sin perder nada.',
+      'Dos diseños completamente separados para que ninguno corrompa al otro.',
+    ],
+
+    recenter: [
+      '¿Reordenar el pulso? Un pequeño empujón aleatorio y la constelación busca nuevo equilibrio.',
+      'Cambiar el orden también cambia las conexiones que alcanzas a ver.',
+    ],
+  };
+
+  /* ========================================================================
+   * 3. Datos base (Perfil, Habilidades, Contactos) + Carga JSON en vivo
+   * ======================================================================== */
+  const SKILL_NODES = [
+    {
+      id: 'skill-backend',
+      kind: 'skill',
+      thoughtKey: 'skill:backend',
+      kicker: 'Enfoque 1',
+      title: 'Backend',
+      sub: 'Node · Java · Python',
+      size: 112,
+      ring: 1,
+      drawerEyebrow: 'Enfoque principal · Desarrollo Backend',
+      drawerDesc:
+        'Diseño y desarrollo de APIs REST, servicios escalables y arquitecturas limpias/hexagonales con lenguajes de entorno empresarial y bases de datos relacionales.',
+      tags: ['TypeScript', 'Node.js', 'Java', 'Python (Django)', 'C# (.NET)', 'PHP (Laravel)', 'PostgreSQL', 'Express', 'Arquitectura Hexagonal', 'Nx'],
+    },
+    {
+      id: 'skill-infra',
+      kind: 'skill',
+      thoughtKey: 'skill:infra',
+      kicker: 'Enfoque 2',
+      title: 'Infra & k3s',
+      sub: 'Contenedores · Redes',
+      size: 110,
+      ring: 1,
+      drawerEyebrow: 'Segundo enfoque · Infraestructura',
+      drawerDesc:
+        'Clústeres k3s livianos sin operadores pesados, redes segmentadas con WireGuard/Headscale, túneles Cloudflare sin puertos públicos y almacenamiento S3.',
+      tags: ['Kubernetes / k3s', 'Podman', 'Docker', 'Headscale / Tailscale', 'Cloudflare Tunnel', 'WireGuard', 'CloudNativePG', 'Garage (S3)', 'Linux / Shell'],
+    },
+    {
+      id: 'skill-dx',
+      kind: 'skill',
+      thoughtKey: 'skill:dx',
+      kicker: 'Enfoque 2',
+      title: 'DX & CLI',
+      sub: 'Templates · IA guiada',
+      size: 108,
+      ring: 1,
+      drawerEyebrow: 'Segundo enfoque · Developer Experience',
+      drawerDesc:
+        'Herramientas de terminal (TUI), templates probados, skills donde la IA pregunta antes de actuar, enfoque modular en monorepos y documentación reproducible.',
+      tags: ['Ink TUI', 'CLI Tools', 'Git Plugins', 'Templates', 'Skills IA', 'GitHub Actions', 'Lit', 'Astro'],
+    },
+    {
+      id: 'skill-realtime',
+      kind: 'skill',
+      thoughtKey: 'skill:realtime',
+      kicker: 'Área',
+      title: 'Tiempo Real',
+      sub: 'WebRTC · Sockets',
+      size: 100,
+      ring: 1,
+      drawerEyebrow: 'Comunicaciones e Integraciones',
+      drawerDesc:
+        'Módulos de señalización WebRTC, mensajería con WebSockets y MQTT, Web Workers, notificaciones Push y servicios de automatización.',
+      tags: ['WebRTC', 'WebSockets', 'MQTT', 'Web Workers', 'Push Notifications', 'Bots / WhatsApp API'],
+    },
+    {
+      id: 'skill-ai',
+      kind: 'skill',
+      thoughtKey: 'skill:ai',
+      kicker: 'Área',
+      title: 'IA & IoT',
+      sub: 'Visión · Voz · C++',
+      size: 100,
+      ring: 1,
+      drawerEyebrow: 'IA Práctica, Procesamiento y Hardware',
+      drawerDesc:
+        'Integración de visión por computador (MediaPipe), TensorFlow.js, transcripción y voz (Vosk), extracción de texto/NLP y prototipado con Arduino / C++.',
+      tags: ['IA Guiada', 'MediaPipe', 'TensorFlow.js', 'Vosk', 'NLP', 'Arduino / C++', 'Rust / WASM'],
+    },
+  ];
+
+  const CONTACT_NODES = [
+    {
+      id: 'contact-github',
+      kind: 'contact',
+      thoughtKey: 'contact:github',
+      kicker: 'Código',
+      title: 'GitHub',
+      sub: '@Tsurematsu',
+      size: 92,
+      ring: 2,
+      drawerEyebrow: 'Contacto · Código',
+      drawerDesc: 'Repositorios públicos, herramientas CLI/TUI, organizaciones y actividad diaria.',
+      primaryAction: { label: 'Abrir GitHub', url: 'https://github.com/Tsurematsu' },
+    },
+    {
+      id: 'contact-linkedin',
+      kind: 'contact',
+      thoughtKey: 'contact:linkedin',
+      kicker: 'Perfil',
+      title: 'LinkedIn',
+      sub: 'Conectar',
+      size: 92,
+      ring: 2,
+      drawerEyebrow: 'Contacto · Profesional',
+      drawerDesc: 'Trayectoria profesional, contacto directo y oportunidades en desarrollo Backend, Infraestructura o DX.',
+      primaryAction: {
+        label: 'Abrir LinkedIn',
+        url: 'https://www.linkedin.com/in/jose-daniel-solano-garcia-751634246/',
+      },
+    },
+    {
+      id: 'contact-email',
+      kind: 'contact',
+      thoughtKey: 'contact:email',
+      kicker: 'Directo',
+      title: 'Correo',
+      sub: 'Escribir',
+      size: 92,
+      ring: 2,
+      drawerEyebrow: 'Contacto · Correo directo',
+      drawerDesc: 'Puedes escribirme directamente a daniel120802@gmail.com para proyectos, consultoría o vacantes Backend / DX.',
+      primaryAction: { label: 'Enviar correo', url: 'mailto:daniel120802@gmail.com' },
+    },
+  ];
+
+  /* ========================================================================
+   * 4. Motor de Pensamiento en Voz Alta (transparente y lejos del cursor)
+   * ======================================================================== */
+  const thoughtEl = document.getElementById('thought-stream');
+  const thoughtCueEl = document.getElementById('thought-cue');
+  const thoughtTextEl = document.getElementById('thought-text');
+
+  const thoughtState = {
+    x: window.innerWidth * 0.65,
+    y: window.innerHeight * 0.72,
+    tx: window.innerWidth * 0.65,
+    ty: window.innerHeight * 0.72,
+    recent: [],
+    typingTimer: null,
+    idleTimer: null,
+    lastKey: null,
+    lastSpokenAt: 0,
+    chaseCount: 0,
+    lastChaseAt: 0,
+  };
+
+  function chooseThought(key, vars = {}) {
+    const pool = THOUGHT_DICTIONARY[key] || THOUGHT_DICTIONARY.idle;
+    const candidates = pool.filter((item) => !thoughtState.recent.includes(item));
+    const chosen = pick(candidates.length > 0 ? candidates : pool);
+
+    thoughtState.recent.push(chosen);
+    if (thoughtState.recent.length > 12) thoughtState.recent.shift();
+
+    const prefix = key === 'chase' ? '' : pick(THOUGHT_PREFIXES);
+    const rendered = interpolate(chosen, vars);
+    if (prefix && rendered[0] && rendered[0] !== '¿' && rendered[0] !== '¡') {
+      return prefix + rendered[0].toLowerCase() + rendered.slice(1);
+    }
+    return prefix + rendered;
+  }
+
+  function speakThought(key, vars = {}, cueLabel = 'pensando en voz alta', force = false) {
+    const now = performance.now();
+    if (!force && key === thoughtState.lastKey && now - thoughtState.lastSpokenAt < 4200) {
+      return;
+    }
+    if (!force && now - thoughtState.lastSpokenAt < 950) {
+      return;
+    }
+
+    thoughtState.lastKey = key;
+    thoughtState.lastSpokenAt = now;
+
+    if (thoughtState.typingTimer) {
+      clearTimeout(thoughtState.typingTimer);
+      thoughtState.typingTimer = null;
+    }
+
+    const fullText = chooseThought(key, vars);
+    if (thoughtCueEl) thoughtCueEl.textContent = cueLabel;
+
+    let idx = 0;
+    function step() {
+      if (!thoughtTextEl) return;
+      idx += 1;
+      const slice = fullText.slice(0, idx);
+      thoughtTextEl.innerHTML = `${escapeHtml(slice)}<span class="thought-stream__cursor" aria-hidden="true"></span>`;
+
+      if (idx < fullText.length) {
+        const ch = fullText[idx - 1];
+        let delay = rand(18, 42);
+        if (ch === ',' || ch === ';') delay = rand(140, 230);
+        else if (ch === '.' || ch === '?' || ch === '…' || ch === ':') delay = rand(220, 340);
+        thoughtState.typingTimer = setTimeout(step, delay);
+      }
+    }
+    step();
+  }
+
+  function scheduleIdleThought() {
+    if (thoughtState.idleTimer) clearInterval(thoughtState.idleTimer);
+    thoughtState.idleTimer = setInterval(() => {
+      const now = performance.now();
+      if (!hoveredNode && now - thoughtState.lastSpokenAt > 7800) {
+        speakThought('idle', {}, 'divagando en voz alta', true);
+      } else if (hoveredNode && now - thoughtState.lastSpokenAt > 6800) {
+        speakForNode(hoveredNode, true);
+      }
+    }, 2600);
+  }
+
+  function speakForNode(node, force = false) {
+    if (!node) return;
+    if (node.kind === 'core') {
+      speakThought('core', {}, 'sobre el núcleo', force);
+    } else if (node.kind === 'skill') {
+      speakThought(node.thoughtKey, {}, `cuestionando · ${node.title.toLowerCase()}`, force);
+    } else if (node.kind === 'project') {
+      if (node.isPlaceholder) {
+        speakThought('project-placeholder', {}, 'esperando proyectos', force);
+      } else {
+        const toolsList = (node.project.Tools || []).slice(0, 3).join(', ');
+        speakThought(
+          'project',
+          {
+            title: node.project.title || node.project.repo,
+            owner: node.project.owner || 'Tsurematsu',
+            tools: toolsList || 'su stack',
+            tool0: (node.project.Tools && node.project.Tools[0]) || 'esta herramienta',
+            descripcion: node.project.descripcion,
+          },
+          `pensando en · ${node.title}`,
+          force
+        );
+      }
+    } else if (node.kind === 'org') {
+      const hasDash = Boolean(node.org.has_dashboard && node.org.dashboard_url);
+      speakThought(
+        'org',
+        {
+          name: node.org.name || node.org.login,
+          login: node.org.login,
+          repos: node.org.public_repos ?? 0,
+          dashboard_note: hasDash
+            ? 'Ya tiene su propio dashboard publicado.'
+            : 'Todavía espera su dashboard de presentación general.',
+        },
+        `observando · ${node.org.login}`,
+        force
+      );
+    } else if (node.kind === 'contact') {
+      speakThought(node.thoughtKey, {}, `contacto · ${node.title.toLowerCase()}`, force);
+    }
+  }
+
+  /* ========================================================================
+   * 5. Escenario Hexagonal, Física Orgánica y Sinapsis en Canvas
+   * ======================================================================== */
+  const canvas = document.getElementById('synapse-canvas');
+  const ctx = canvas?.getContext('2d');
+  const hexLayer = document.getElementById('hex-layer');
+  const recenterBtn = document.getElementById('living-recenter');
+
+  const drawerEl = document.getElementById('node-drawer');
+  const drawerEyebrow = document.getElementById('drawer-eyebrow');
+  const drawerTitle = document.getElementById('drawer-title');
+  const drawerBody = document.getElementById('drawer-body');
+  const drawerActions = document.getElementById('drawer-actions');
+  const drawerClose = document.getElementById('drawer-close');
+
+  const pointer = {
+    x: window.innerWidth * 0.25,
+    y: window.innerHeight * 0.28,
+    active: false,
+  };
+
+  let nodes = [];
+  let edges = [];
+  let pulses = [];
+  let ambientHexes = [];
+  let hoveredNode = null;
+  let selectedNode = null;
+
+  function resizeCanvas() {
+    if (!canvas || !ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = `${window.innerWidth}px`;
+    canvas.style.height = `${window.innerHeight}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function initAmbientHexes() {
+    ambientHexes = Array.from({ length: 16 }, () => ({
+      x: rand(0, window.innerWidth),
+      y: rand(54, window.innerHeight - 40),
+      r: rand(16, 44),
+      vx: rand(-0.14, 0.14),
+      vy: rand(-0.12, 0.12),
+      rot: rand(0, Math.PI * 2),
+      vrot: rand(-0.0018, 0.0018),
+      alpha: rand(0.035, 0.085),
+    }));
+  }
+
+  function layoutConstellation(randomizeJitter = false) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const cx = w * 0.5;
+    const cy = h * 0.52;
+    const minDim = Math.min(w, h - 90);
+    const scale = clamp(minDim / 780, 0.62, 1.12);
+
+    const ring1 = nodes.filter((n) => n.ring === 1);
+    const ring2 = nodes.filter((n) => n.ring === 2);
+
+    const core = nodes.find((n) => n.kind === 'core');
+    if (core) {
+      core.homeX = cx;
+      core.homeY = cy;
+      if (core.x === undefined) {
+        core.x = cx;
+        core.y = cy;
+      }
+    }
+
+    const r1x = Math.min(w * 0.24, 215 * scale);
+    const r1y = Math.min((h - 140) * 0.25, 175 * scale);
+    const r1Offset = randomizeJitter ? rand(-0.35, 0.35) : -Math.PI / 2;
+
+    ring1.forEach((node, i) => {
+      const angle = r1Offset + (i / ring1.length) * Math.PI * 2 + rand(-0.08, 0.08);
+      const jitter = rand(0.93, 1.07);
+      node.homeX = clamp(cx + Math.cos(angle) * r1x * jitter, 76, w - 76);
+      node.homeY = clamp(cy + Math.sin(angle) * r1y * jitter, 110, h - 95);
+      if (node.x === undefined) {
+        node.x = node.homeX;
+        node.y = node.homeY;
+      }
+    });
+
+    const r2x = Math.min(w * 0.41, 395 * scale);
+    const r2y = Math.min((h - 135) * 0.39, 295 * scale);
+    const r2Offset = randomizeJitter ? rand(-0.4, 0.4) : -Math.PI / 2 + Math.PI / Math.max(ring2.length, 4);
+
+    ring2.forEach((node, i) => {
+      const angle = r2Offset + (i / Math.max(ring2.length, 1)) * Math.PI * 2 + rand(-0.07, 0.07);
+      const jitter = rand(0.92, 1.06);
+      node.homeX = clamp(cx + Math.cos(angle) * r2x * jitter, 74, w - 74);
+      node.homeY = clamp(cy + Math.sin(angle) * r2y * jitter, 108, h - 92);
+      if (node.x === undefined) {
+        node.x = node.homeX;
+        node.y = node.homeY;
+      }
+    });
+  }
+
+  function buildEdges() {
+    edges = [];
+    const core = nodes.find((n) => n.kind === 'core');
+    const ring1 = nodes.filter((n) => n.ring === 1);
+    const ring2 = nodes.filter((n) => n.ring === 2);
+
+    if (core) {
+      ring1.forEach((n) => edges.push({ a: core, b: n, strength: 0.72 }));
+    }
+
+    // Conexiones orgánicas entre vecinos del anillo interior
+    for (let i = 0; i < ring1.length; i += 1) {
+      edges.push({ a: ring1[i], b: ring1[(i + 1) % ring1.length], strength: 0.35 });
+    }
+
+    // Cada nodo exterior se conecta al nodo del anillo 1 más cercano y a su vecino
+    ring2.forEach((outer, idx) => {
+      let nearest = ring1[0];
+      let bestDist = Infinity;
+      ring1.forEach((inner) => {
+        const d = Math.hypot(outer.homeX - inner.homeX, outer.homeY - inner.homeY);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = inner;
+        }
+      });
+      if (nearest) edges.push({ a: nearest, b: outer, strength: 0.55 });
+      if (ring2.length > 2) {
+        edges.push({ a: outer, b: ring2[(idx + 1) % ring2.length], strength: 0.24 });
+      }
+    });
+  }
+
+  function spawnPulse(fromEdge = null) {
+    if (edges.length === 0) return;
+    const edge = fromEdge || pick(edges);
+    const reverse = Math.random() > 0.5;
+    pulses.push({
+      edge,
+      t: 0,
+      speed: rand(0.007, 0.016),
+      reverse,
+      color: edge.b.color || '#0f6cbd',
+    });
+  }
+
+  function openDrawer(node) {
+    if (!drawerEl || !drawerTitle || !drawerEyebrow || !drawerBody || !drawerActions) return;
+    selectedNode = node;
+    nodes.forEach((n) => n.el?.classList.toggle('is-active', n === node));
+
+    drawerEyebrow.textContent = node.drawerEyebrow || node.kicker || 'Nodo';
+    drawerTitle.textContent = node.title;
+    drawerBody.innerHTML = '';
+    drawerActions.innerHTML = '';
+
+    if (node.kind === 'core') {
+      drawerBody.innerHTML = `
+        <p><strong>Desarrollador Backend · Infraestructura &amp; Developer Experience (DX)</strong></p>
+        <p>Construyo APIs, servicios escalables y arquitecturas limpias y portables con <strong>TypeScript / Node.js, Java, Python, C# y PostgreSQL</strong>, complementado con plataformas <strong>k3s</strong>, contenedores y flujos sin fricción para equipos.</p>
+        <div class="drawer-tags">
+          <span class="drawer-tag">Backend Empresarial</span>
+          <span class="drawer-tag">Arquitectura Hexagonal</span>
+          <span class="drawer-tag">k3s &amp; Contenedores</span>
+          <span class="drawer-tag">Developer Experience</span>
+        </div>
+      `;
+      drawerActions.innerHTML = `
+        <a class="drawer-btn drawer-btn--primary" href="./index.html">Ver perfil completo (Diseño 1)</a>
+        <a class="drawer-btn" href="https://github.com/Tsurematsu" target="_blank" rel="noopener">GitHub</a>
+      `;
+    } else if (node.kind === 'skill') {
+      const tagsHtml = (node.tags || [])
+        .map((t) => `<span class="drawer-tag">${escapeHtml(t)}</span>`)
+        .join('');
+      drawerBody.innerHTML = `
+        <p>${escapeHtml(node.drawerDesc)}</p>
+        <div class="drawer-tags">${tagsHtml}</div>
+      `;
+      drawerActions.innerHTML = `
+        <a class="drawer-btn drawer-btn--primary" href="./index.html#habilidades">Ver detalle en Diseño 1</a>
+      `;
+    } else if (node.kind === 'project') {
+      if (node.isPlaceholder) {
+        drawerBody.innerHTML = `
+          <p>Este nodo refleja automáticamente los repositorios públicos con GitHub Pages que incluyan un archivo <code>portfolio.json</code> válido:</p>
+          <pre class="drawer-code">{
+  "descripcion": "Qué resuelve el proyecto",
+  "imagenTarget": "./preview.png",
+  "Tools": ["TypeScript", "k3s"]
+}</pre>
+        `;
+        drawerActions.innerHTML = `
+          <a class="drawer-btn drawer-btn--primary" href="./projects.json" target="_blank" rel="noopener">Ver projects.json</a>
+        `;
+      } else {
+        const p = node.project;
+        const tagsHtml = (p.Tools || [])
+          .map((t) => `<span class="drawer-tag">${escapeHtml(t)}</span>`)
+          .join('');
+        drawerBody.innerHTML = `
+          <img class="drawer-cover" src="${escapeHtml(p.imagenTarget)}" alt="${escapeHtml(p.title)}" />
+          <p>${escapeHtml(p.descripcion)}</p>
+          <div class="drawer-tags">${tagsHtml}</div>
+        `;
+        drawerActions.innerHTML = `
+          <a class="drawer-btn drawer-btn--primary" href="${escapeHtml(p.pages_url)}" target="_blank" rel="noopener">Abrir presentación</a>
+          <a class="drawer-btn" href="${escapeHtml(p.repo_url)}" target="_blank" rel="noopener">Repositorio</a>
+        `;
+      }
+    } else if (node.kind === 'org') {
+      const o = node.org;
+      const hasDash = Boolean(o.has_dashboard && o.dashboard_url);
+      drawerBody.innerHTML = `
+        <p>${escapeHtml(o.description || 'Organización pública sincronizada diariamente desde docs/organizations.json.')}</p>
+        <div class="drawer-tags">
+          <span class="drawer-tag">${Number(o.public_repos || 0)} repos públicos</span>
+          <span class="drawer-tag">${hasDash ? 'Dashboard activo' : 'Sin dashboard aún'}</span>
+        </div>
+      `;
+      drawerActions.innerHTML = hasDash
+        ? `<a class="drawer-btn drawer-btn--primary" href="${escapeHtml(o.dashboard_url)}" target="_blank" rel="noopener">Abrir dashboard</a>
+           <a class="drawer-btn" href="${escapeHtml(o.html_url)}" target="_blank" rel="noopener">Ver en GitHub</a>`
+        : `<a class="drawer-btn drawer-btn--primary" href="${escapeHtml(o.html_url)}" target="_blank" rel="noopener">Ver en GitHub</a>`;
+    } else if (node.kind === 'contact') {
+      drawerBody.innerHTML = `<p>${escapeHtml(node.drawerDesc)}</p>`;
+      drawerActions.innerHTML = `
+        <a class="drawer-btn drawer-btn--primary" href="${escapeHtml(node.primaryAction.url)}" target="_blank" rel="noopener">${escapeHtml(node.primaryAction.label)}</a>
+      `;
+    }
+
+    drawerEl.classList.add('is-open');
+    drawerEl.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeDrawer() {
+    if (!drawerEl) return;
+    drawerEl.classList.remove('is-open');
+    drawerEl.setAttribute('aria-hidden', 'true');
+    selectedNode = null;
+    nodes.forEach((n) => n.el?.classList.remove('is-active'));
+  }
+
+  drawerClose?.addEventListener('click', closeDrawer);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeDrawer();
+  });
+
+  function renderHexNodes() {
+    if (!hexLayer) return;
+    hexLayer.innerHTML = '';
+
+    nodes.forEach((node) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `hex-node hex-node--${node.kind}`;
+      btn.setAttribute('aria-label', `${node.title} — ${node.kicker || node.kind}`);
+
+      const sizeFactor = window.innerWidth <= 720 ? 0.78 : 1;
+      const computedSize = Math.round((node.size || 104) * sizeFactor);
+      btn.style.setProperty('--hex-size', `${computedSize}px`);
+      btn.style.setProperty('--beat-duration', `${rand(2.15, 3.65).toFixed(2)}s`);
+      btn.style.setProperty('--beat-delay', `${rand(-3.2, 0).toFixed(2)}s`);
+
+      if (node.kind === 'core') {
+        btn.innerHTML = `
+          <span class="hex-shell">
+            <span class="hex-aura" aria-hidden="true"></span>
+            <span class="hex-border" aria-hidden="true"></span>
+            <span class="hex-body hex-body--core">
+              <img class="hex-core-photo" src="./assets/profile.jpg" alt="Jose Daniel Solano" width="62" height="62" />
+              <span class="hex-title">Jose Daniel</span>
+              <span class="hex-sub">Backend · DX</span>
+            </span>
+          </span>
+        `;
+      } else if (node.kind === 'org' && node.org?.avatar_url) {
+        const sep = node.org.avatar_url.includes('?') ? '&' : '?';
+        btn.innerHTML = `
+          <span class="hex-shell">
+            <span class="hex-aura" aria-hidden="true"></span>
+            <span class="hex-border" aria-hidden="true"></span>
+            <span class="hex-body">
+              <img class="hex-avatar" src="${escapeHtml(node.org.avatar_url + sep + 's=64')}" alt="" width="24" height="24" />
+              <span class="hex-title">${escapeHtml(node.title)}</span>
+              <span class="hex-sub">${escapeHtml(node.sub)}</span>
+            </span>
+          </span>
+        `;
+      } else {
+        btn.innerHTML = `
+          <span class="hex-shell">
+            <span class="hex-aura" aria-hidden="true"></span>
+            <span class="hex-border" aria-hidden="true"></span>
+            <span class="hex-body">
+              <span class="hex-kicker">${escapeHtml(node.kicker || '')}</span>
+              <span class="hex-title">${escapeHtml(node.title)}</span>
+              ${node.sub ? `<span class="hex-sub">${escapeHtml(node.sub)}</span>` : ''}
+            </span>
+          </span>
+        `;
+      }
+
+      btn.addEventListener('mouseenter', () => {
+        hoveredNode = node;
+        speakForNode(node);
+        // Lanza impulsos sinápticos en las aristas conectadas a este nodo
+        edges
+          .filter((e) => e.a === node || e.b === node)
+          .slice(0, 3)
+          .forEach((e) => spawnPulse(e));
+      });
+
+      btn.addEventListener('mouseleave', () => {
+        if (hoveredNode === node) hoveredNode = null;
+      });
+
+      btn.addEventListener('focus', () => {
+        hoveredNode = node;
+        speakForNode(node);
+      });
+
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openDrawer(node);
+        speakForNode(node, true);
+      });
+
+      node.el = btn;
+      hexLayer.appendChild(btn);
+    });
+  }
+
+  /* ========================================================================
+   * 6. Bucle de animación (Hexágonos vivos + Sinapsis + Cuadro que huye)
+   * ======================================================================== */
+  function drawAmbientHex(h) {
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    ctx.rotate(h.rot);
+    ctx.beginPath();
+    for (let i = 0; i < 6; i += 1) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const px = Math.cos(a) * h.r;
+      const py = Math.sin(a) * h.r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = `rgba(15, 108, 189, ${h.alpha})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function updateThoughtPosition() {
+    if (!thoughtEl) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const rect = thoughtEl.getBoundingClientRect();
+    const boxW = rect.width || 320;
+    const boxH = rect.height || 86;
+
+    const padX = 28;
+    const padTop = 74;
+    const padBottom = 56;
+    const rightLimit = drawerEl?.classList.contains('is-open')
+      ? Math.max(padX, w - boxW - 404)
+      : Math.max(padX, w - boxW - padX);
+
+    // Cuadrante opuesto al cursor
+    const targetX = pointer.x < w * 0.5 ? rightLimit : padX;
+    const targetY = pointer.y < h * 0.5 ? h - boxH - padBottom : padTop;
+
+    thoughtState.tx = clamp(targetX, padX, Math.max(padX, rightLimit));
+    thoughtState.ty = clamp(targetY, padTop, Math.max(padTop, h - boxH - padBottom));
+
+    // Si el cursor igual se acerca al cuadro de pensamiento, lo repele al lado contrario
+    const centerX = thoughtState.x + boxW * 0.5;
+    const centerY = thoughtState.y + boxH * 0.5;
+    const distToPointer = Math.hypot(pointer.x - centerX, pointer.y - centerY);
+
+    if (pointer.active && distToPointer < 230) {
+      const dx = centerX - pointer.x;
+      const dy = centerY - pointer.y;
+      const push = (230 - distToPointer) * 0.85;
+      const norm = Math.max(distToPointer, 1);
+      thoughtState.tx = clamp(
+        thoughtState.tx + (dx / norm) * push,
+        padX,
+        Math.max(padX, rightLimit)
+      );
+      thoughtState.ty = clamp(
+        thoughtState.ty + (dy / norm) * push,
+        padTop,
+        Math.max(padTop, h - boxH - padBottom)
+      );
+
+      const now = performance.now();
+      if (distToPointer < 155 && now - thoughtState.lastChaseAt > 2600) {
+        thoughtState.lastChaseAt = now;
+        thoughtState.chaseCount += 1;
+        if (!hoveredNode && thoughtState.chaseCount >= 1) {
+          speakThought('chase', {}, 'guardando distancia', true);
+        }
+      }
+    }
+
+    thoughtState.x += (thoughtState.tx - thoughtState.x) * 0.065;
+    thoughtState.y += (thoughtState.ty - thoughtState.y) * 0.065;
+    thoughtEl.style.transform = `translate3d(${thoughtState.x.toFixed(1)}px, ${thoughtState.y.toFixed(1)}px, 0)`;
+  }
+
+  let frame = 0;
+  function tick(time) {
+    frame += 1;
+    const t = time * 0.001;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+
+    // 1. Física de nodos hexagonales
+    for (let i = 0; i < nodes.length; i += 1) {
+      const n = nodes[i];
+      // Respiración / deriva orgánica aleatoria
+      const driftX = Math.sin(t * n.driftSpeedX + n.phaseX) * n.driftAmp;
+      const driftY = Math.cos(t * n.driftSpeedY + n.phaseY) * n.driftAmp;
+
+      let goalX = n.homeX + driftX;
+      let goalY = n.homeY + driftY;
+
+      // Respuesta viva al cursor: sutil atracción a media distancia + leve desplazamiento al centro
+      if (pointer.active) {
+        const dx = pointer.x - n.x;
+        const dy = pointer.y - n.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1 && dist < 290) {
+          const factor = (1 - dist / 290) * (n.kind === 'core' ? 10 : 22);
+          goalX += (dx / dist) * factor;
+          goalY += (dy / dist) * factor;
+        }
+      }
+
+      // Anticolisión suave entre hexágonos
+      for (let j = 0; j < nodes.length; j += 1) {
+        if (i === j) continue;
+        const other = nodes[j];
+        const rx = n.x - other.x;
+        const ry = n.y - other.y;
+        const dist = Math.hypot(rx, ry) || 1;
+        const minSpace = ((n.size + other.size) * 0.54) * (w <= 720 ? 0.78 : 1);
+        if (dist < minSpace) {
+          const push = (minSpace - dist) * 0.12;
+          goalX += (rx / dist) * push;
+          goalY += (ry / dist) * push;
+        }
+      }
+
+      n.vx = (n.vx + (goalX - n.x) * 0.045) * 0.82;
+      n.vy = (n.vy + (goalY - n.y) * 0.045) * 0.82;
+      n.x = clamp(n.x + n.vx, 58, w - 58);
+      n.y = clamp(n.y + n.vy, 92, h - 72);
+
+      if (n.el) {
+        n.el.style.transform = `translate3d(${n.x.toFixed(1)}px, ${n.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      }
+    }
+
+    // 2. Canvas sináptico en modo claro
+    if (ctx) {
+      ctx.clearRect(0, 0, w, h);
+
+      // Micro-hexágonos de fondo flotando
+      ambientHexes.forEach((ah) => {
+        ah.x += ah.vx;
+        ah.y += ah.vy;
+        ah.rot += ah.vrot;
+        if (ah.x < -50) ah.x = w + 50;
+        if (ah.x > w + 50) ah.x = -50;
+        if (ah.y < 30) ah.y = h - 20;
+        if (ah.y > h - 20) ah.y = 30;
+        drawAmbientHex(ah);
+      });
+
+      // Conexiones dinámicas entre hexágonos
+      edges.forEach((e) => {
+        const isHighlighted = hoveredNode && (e.a === hoveredNode || e.b === hoveredNode);
+        const mx = (e.a.x + e.b.x) * 0.5;
+        const my = (e.a.y + e.b.y) * 0.5;
+        const pDist = pointer.active ? Math.hypot(pointer.x - mx, pointer.y - my) : 999;
+        const proximityBoost = pDist < 220 ? (1 - pDist / 220) * 0.35 : 0;
+
+        ctx.beginPath();
+        ctx.moveTo(e.a.x, e.a.y);
+        // Curva orgánica muy sutil que respira
+        const bend = Math.sin(t * 0.9 + (e.a.phaseX || 0)) * 8;
+        ctx.quadraticCurveTo(mx + bend, my - bend, e.b.x, e.b.y);
+
+        if (isHighlighted) {
+          ctx.strokeStyle = 'rgba(15, 108, 189, 0.55)';
+          ctx.lineWidth = 1.9;
+        } else {
+          const alpha = clamp(0.12 + e.strength * 0.16 + proximityBoost, 0.1, 0.48);
+          ctx.strokeStyle = `rgba(30, 64, 118, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 1.1;
+        }
+        ctx.stroke();
+      });
+
+      // Conexiones efímeras desde el cursor a los 2 nodos más cercanos
+      if (pointer.active) {
+        const near = nodes
+          .map((n) => ({ n, d: Math.hypot(pointer.x - n.x, pointer.y - n.y) }))
+          .filter((item) => item.d < 210)
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 2);
+
+        near.forEach(({ n, d }) => {
+          const alpha = (1 - d / 210) * 0.28;
+          ctx.beginPath();
+          ctx.moveTo(pointer.x, pointer.y);
+          ctx.lineTo(n.x, n.y);
+          ctx.strokeStyle = `rgba(15, 108, 189, ${alpha.toFixed(3)})`;
+          ctx.setLineDash([4, 5]);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      }
+
+      // Impulsos sinápticos periódicos
+      if (frame % 48 === 0 && pulses.length < 10) {
+        spawnPulse();
+      }
+
+      for (let i = pulses.length - 1; i >= 0; i -= 1) {
+        const p = pulses[i];
+        p.t += p.speed;
+        if (p.t >= 1) {
+          pulses.splice(i, 1);
+          continue;
+        }
+        const u = p.reverse ? 1 - p.t : p.t;
+        const a = p.edge.a;
+        const b = p.edge.b;
+        const px = a.x + (b.x - a.x) * u;
+        const py = a.y + (b.y - a.y) * u;
+
+        ctx.beginPath();
+        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(px, py, 7, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 108, 189, 0.16)';
+        ctx.fill();
+      }
+    }
+
+    // 3. Mover cuadro de pensamiento lejos del cursor
+    updateThoughtPosition();
+
+    requestAnimationFrame(tick);
+  }
+
+  /* ========================================================================
+   * 7. Eventos globales y arranque cargando JSONs
+   * ======================================================================== */
+  window.addEventListener('pointermove', (ev) => {
+    pointer.x = ev.clientX;
+    pointer.y = ev.clientY;
+    pointer.active = true;
+  });
+
+  window.addEventListener('pointerleave', () => {
+    pointer.active = false;
+  });
+
+  document.getElementById('living-stage')?.addEventListener('click', () => {
+    if (selectedNode) closeDrawer();
+  });
+
+  document.querySelectorAll('[data-thought-zone]').forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      const zone = el.dataset.thoughtZone;
+      if (zone) speakThought(zone, {}, zone === 'switch' ? 'cambiando de vista' : 'navegación');
+    });
+  });
+
+  recenterBtn?.addEventListener('click', () => {
+    layoutConstellation(true);
+    buildEdges();
+    for (let i = 0; i < 4; i += 1) spawnPulse();
+    speakThought('recenter', {}, 'reordenando', true);
+  });
+
+  document.getElementById('design-switch-link')?.addEventListener('click', () => {
+    try {
+      localStorage.setItem('tsurematsu_portfolio_design_v1', 'design-1');
+    } catch {
+      // Ignore storage errors
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    layoutConstellation(false);
+    buildEdges();
+  });
+
+  function makeNode(config) {
+    return {
+      ...config,
+      vx: 0,
+      vy: 0,
+      phaseX: rand(0, Math.PI * 2),
+      phaseY: rand(0, Math.PI * 2),
+      driftSpeedX: rand(0.42, 0.95),
+      driftSpeedY: rand(0.38, 0.88),
+      driftAmp: config.kind === 'core' ? 4 : rand(6, 13),
+    };
+  }
+
+  async function bootstrap() {
+    try {
+      localStorage.setItem('tsurematsu_portfolio_design_v1', 'design-2');
+    } catch {
+      // Ignore storage errors
+    }
+
+    const [orgsRes, projectsRes] = await Promise.allSettled([
+      fetch('./organizations.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)),
+      fetch('./projects.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)),
+    ]);
+
+    const orgsData = orgsRes.status === 'fulfilled' && orgsRes.value ? orgsRes.value : { organizations: [] };
+    const projectsData = projectsRes.status === 'fulfilled' && projectsRes.value ? projectsRes.value : { projects: [] };
+
+    const orgs = Array.isArray(orgsData.organizations) ? orgsData.organizations : [];
+    const projects = (Array.isArray(projectsData.projects) ? projectsData.projects : []).filter(
+      (p) =>
+        p &&
+        typeof p.descripcion === 'string' &&
+        p.descripcion.trim() &&
+        typeof p.imagenTarget === 'string' &&
+        p.imagenTarget.trim() &&
+        Array.isArray(p.Tools) &&
+        p.Tools.length > 0
+    );
+
+    nodes = [
+      makeNode({
+        id: 'core-profile',
+        kind: 'core',
+        title: 'Jose Daniel Solano',
+        kicker: 'Núcleo',
+        size: 146,
+        ring: 0,
+        color: '#0f6cbd',
+        drawerEyebrow: 'Perfil · Núcleo del organismo',
+      }),
+      ...SKILL_NODES.map((s) => makeNode({ ...s, color: '#0284c7' })),
+    ];
+
+    orgs.forEach((org) => {
+      nodes.push(
+        makeNode({
+          id: `org-${org.login}`,
+          kind: 'org',
+          org,
+          kicker: 'Org',
+          title: org.name || org.login,
+          sub: `${Number(org.public_repos || 0)} repos`,
+          size: 112,
+          ring: 2,
+          color: '#4f46e5',
+          drawerEyebrow: `Organización · @${org.login}`,
+        })
+      );
+    });
+
+    if (projects.length > 0) {
+      projects.forEach((project) => {
+        nodes.push(
+          makeNode({
+            id: `proj-${project.owner}-${project.repo}`,
+            kind: 'project',
+            project,
+            isPlaceholder: false,
+            kicker: project.owner || 'Proyecto',
+            title: project.title || project.repo,
+            sub: (project.Tools || []).slice(0, 2).join(' · '),
+            size: project.destacado ? 112 : 102,
+            ring: 2,
+            color: '#0d9488',
+            drawerEyebrow: `Proyecto · ${project.owner}/${project.repo}`,
+          })
+        );
+      });
+    } else {
+      nodes.push(
+        makeNode({
+          id: 'proj-placeholder',
+          kind: 'project',
+          isPlaceholder: true,
+          kicker: 'Proyectos',
+          title: 'portfolio.json',
+          sub: 'Contrato activo',
+          size: 112,
+          ring: 2,
+          color: '#0d9488',
+          drawerEyebrow: 'Proyectos públicos · Contrato',
+        })
+      );
+    }
+
+    CONTACT_NODES.forEach((c) => nodes.push(makeNode({ ...c, color: '#be185d' })));
+
+    resizeCanvas();
+    initAmbientHexes();
+    layoutConstellation(false);
+    buildEdges();
+    renderHexNodes();
+
+    speakThought('idle', {}, 'despertando en voz alta', true);
+    scheduleIdleThought();
+    requestAnimationFrame(tick);
+  }
+
+  bootstrap();
+})();

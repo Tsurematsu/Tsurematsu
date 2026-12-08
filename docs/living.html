@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-design="design-2">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jose Daniel Solano · Organismo Vivo (Diseño 2)</title>
+  <meta
+    name="description"
+    content="Portafolio interactivo vivo de Jose Daniel Solano (@Tsurematsu): constelación de hexágonos con latido orgánico, conexiones dinámicas y pensamientos en voz alta."
+  />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="stylesheet" href="./living.css" />
+</head>
+<body>
+  <!-- Topbar minimalista anclada al modo claro con el switch en la esquina superior derecha -->
+  <header class="living-topbar">
+    <div class="living-topbar__left">
+      <a href="./index.html" class="living-brand" data-thought-zone="brand">
+        <span class="living-pulse-dot" aria-hidden="true"></span>
+        <span class="living-brand__mono">Tsurematsu</span>
+        <span class="living-brand__sep" aria-hidden="true">/</span>
+        <span class="living-brand__sub">Organismo · Diseño 2</span>
+      </a>
+    </div>
+
+    <div class="living-topbar__right">
+      <button
+        type="button"
+        id="living-recenter"
+        class="living-ghost-btn"
+        data-thought-zone="recenter"
+        title="Reorganizar suavemente los hexágonos"
+      >
+        Reordenar pulso
+      </button>
+
+      <a
+        href="./index.html"
+        id="design-switch-link"
+        class="design-switch"
+        role="switch"
+        aria-checked="true"
+        aria-label="Cambiar entre Diseño 1 y Diseño 2"
+        data-thought-zone="switch"
+      >
+        <span class="design-switch__label">
+          <span class="design-switch__text-full">Diseño 1</span>
+          <span class="design-switch__text-short">D1</span>
+        </span>
+        <span class="design-switch__track" aria-hidden="true">
+          <span class="design-switch__thumb"></span>
+        </span>
+        <span class="design-switch__label is-active">
+          <span class="design-switch__text-full">Diseño 2</span>
+          <span class="design-switch__text-short">D2</span>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Escenario vivo completo -->
+  <main class="living-stage" id="living-stage" aria-label="Constelación viva de hexágonos del portafolio">
+    <!-- Canvas para conexiones sinápticas, impulsos y respiración de red -->
+    <canvas id="synapse-canvas" class="synapse-canvas" aria-hidden="true"></canvas>
+
+    <!-- Capa de hexágonos interactivos (poblados dinámicamente por living.js) -->
+    <div id="hex-layer" class="hex-layer" role="region" aria-label="Nodos del portafolio"></div>
+
+    <!-- Cuadro de pensamiento en voz alta: SIEMPRE transparente y SIEMPRE lejos del cursor -->
+    <aside
+      id="thought-stream"
+      class="thought-stream"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <span class="thought-stream__cue" id="thought-cue">pensando en voz alta</span>
+      <p class="thought-stream__text" id="thought-text"></p>
+    </aside>
+
+    <!-- Leyenda mínima inferior -->
+    <footer class="living-hud" aria-label="Leyenda del lienzo">
+      <span class="living-hud__item">
+        <span class="hud-dot hud-dot--core"></span> Perfil
+      </span>
+      <span class="living-hud__item">
+        <span class="hud-dot hud-dot--skill"></span> Habilidades
+      </span>
+      <span class="living-hud__item">
+        <span class="hud-dot hud-dot--project"></span> Proyectos
+      </span>
+      <span class="living-hud__item">
+        <span class="hud-dot hud-dot--org"></span> Organizaciones
+      </span>
+      <span class="living-hud__item">
+        <span class="hud-dot hud-dot--contact"></span> Contacto
+      </span>
+      <span class="living-hud__hint">Acércate para escuchar · Haz clic en cualquier hexágono para inspeccionar</span>
+    </footer>
+  </main>
+
+  <!-- Panel lateral limpio al hacer clic en un hexágono -->
+  <aside id="node-drawer" class="node-drawer" aria-hidden="true">
+    <div class="node-drawer__head">
+      <div>
+        <span class="node-drawer__eyebrow" id="drawer-eyebrow">Nodo</span>
+        <h2 class="node-drawer__title" id="drawer-title">Detalle</h2>
+      </div>
+      <button type="button" id="drawer-close" class="node-drawer__close" aria-label="Cerrar panel">
+        ✕
+      </button>
+    </div>
+    <div class="node-drawer__body" id="drawer-body"></div>
+    <div class="node-drawer__actions" id="drawer-actions"></div>
+  </aside>
+
+  <script src="./living.js"></script>
+</body>
+</html>

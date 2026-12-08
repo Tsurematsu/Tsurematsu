@@ -40,14 +40,14 @@
           <span id="theme-toggle-label">Tema oscuro</span>
         </button>
 
-        <button
-          type="button"
+        <a
+          href="./living.html"
           id="design-switch"
           class="design-switch"
           role="switch"
           aria-checked="false"
           aria-label="Cambiar entre Diseño 1 y Diseño 2"
-          title="Alternar entre Diseño 1 (Fluent) y Diseño 2"
+          title="Alternar entre Diseño 1 (Fluent) y Diseño 2 (Organismo vivo)"
         >
           <span class="design-switch__label is-active" data-design-label="design-1">
             <span class="design-switch__text-full">Diseño 1</span>
@@ -60,7 +60,7 @@
             <span class="design-switch__text-full">Diseño 2</span>
             <span class="design-switch__text-short">D2</span>
           </span>
-        </button>
+        </a>
       </div>
     </div>
   </header>
@@ -423,26 +423,6 @@
         <div id="orgs-grid" class="grid" aria-live="polite">
           <div class="card card--skeleton"></div>
           <div class="card card--skeleton"></div>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ====================================================================
-       DISEÑO 2: Contenedor enlazado al switch superior derecho
-       ==================================================================== -->
-  <main id="design-2" class="design-view" hidden>
-    <section class="design-2-placeholder">
-      <div class="container">
-        <div class="design-2-card">
-          <span class="badge badge--info">Diseño 2 · Selector activo</span>
-          <h2>Vista alternativa lista para personalizar</h2>
-          <p>
-            El switch en la esquina superior derecha ya alterna entre <strong>Diseño 1</strong> y <strong>Diseño 2</strong> y guarda tu preferencia automáticamente. En cuanto me indiques el estilo o estructura que quieres para el Diseño 2, lo conectamos aquí usando los mismos datos de <code>projects.json</code> y <code>organizations.json</code>.
-          </p>
-          <button type="button" class="btn btn--primary" id="back-to-design-1">
-            Volver a Diseño 1
-          </button>
         </div>
       </div>
     </section>

@@ -43,53 +43,16 @@
   });
 
   /* ========================================================================
-   * 2. Design 1 / Design 2 Switch (Top-Right Corner)
+   * 2. Design 1 -> Design 2 Navigation Switch (isolated HTML in ./living.html)
    * ======================================================================== */
-  const DESIGN_KEY = 'tsurematsu_portfolio_design_v1';
   const designSwitch = document.getElementById('design-switch');
-  const backToDesign1Btn = document.getElementById('back-to-design-1');
-  const viewDesign1 = document.getElementById('design-1');
-  const viewDesign2 = document.getElementById('design-2');
-  const designLabels = document.querySelectorAll('[data-design-label]');
-
-  function applyDesign(design) {
-    const isDesign2 = design === 'design-2';
-    const active = isDesign2 ? 'design-2' : 'design-1';
-
-    document.documentElement.dataset.design = active;
-    if (designSwitch) {
-      designSwitch.setAttribute('aria-checked', isDesign2 ? 'true' : 'false');
-    }
-    designLabels.forEach((el) => {
-      el.classList.toggle('is-active', el.dataset.designLabel === active);
-    });
-    if (viewDesign1) viewDesign1.hidden = isDesign2;
-    if (viewDesign2) viewDesign2.hidden = !isDesign2;
-  }
-
-  let savedDesign = 'design-1';
-  try {
-    savedDesign = localStorage.getItem(DESIGN_KEY) || 'design-1';
-  } catch {
-    savedDesign = 'design-1';
-  }
-  applyDesign(savedDesign === 'design-2' ? 'design-2' : 'design-1');
-
-  function setDesign(next) {
-    applyDesign(next);
+  designSwitch?.addEventListener('click', () => {
     try {
-      localStorage.setItem(DESIGN_KEY, next);
+      localStorage.setItem('tsurematsu_portfolio_design_v1', 'design-2');
     } catch {
       // Ignore storage restrictions
     }
-  }
-
-  designSwitch?.addEventListener('click', () => {
-    const next = document.documentElement.dataset.design === 'design-2' ? 'design-1' : 'design-2';
-    setDesign(next);
   });
-
-  backToDesign1Btn?.addEventListener('click', () => setDesign('design-1'));
 
   /* ========================================================================
    * 3. Fluent Pivot Tabs & Copy Buttons
