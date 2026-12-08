@@ -81,10 +81,10 @@ Más allá de la infraestructura, trabajo en todo aquello que reduce la carga co
 ## Organizaciones
 
 <!-- ORGS:START -->
-| Organización | Descripción | Repos públicos |
-| :--- | :--- | :---: |
-| <img src="https://avatars.githubusercontent.com/u/362155745?v=4&s=64" width="24" height="24" align="absmiddle" alt="k3stool" /> &nbsp; **[k3stool](https://github.com/k3stool)** | — | `7` |
-| <img src="https://avatars.githubusercontent.com/u/365445030?v=4&s=64" width="24" height="24" align="absmiddle" alt="DevToolsCli" /> &nbsp; **[DevTooolsCli](https://github.com/DevToolsCli)** | — | `2` |
+| Organización | Descripción | Dashboard | Repos públicos |
+| :--- | :--- | :---: | :---: |
+| <img src="https://avatars.githubusercontent.com/u/362155745?v=4&s=64" width="24" height="24" align="absmiddle" alt="k3stool" /> &nbsp; **[k3stool](https://github.com/k3stool)** | — | — | `7` |
+| <img src="https://avatars.githubusercontent.com/u/365445030?v=4&s=64" width="24" height="24" align="absmiddle" alt="DevToolsCli" /> &nbsp; **[DevTooolsCli](https://github.com/DevToolsCli)** | — | [Ver sitio](https://devtoolscli.github.io/.github/) | `2` |
 <!-- ORGS:END -->
 
 ---

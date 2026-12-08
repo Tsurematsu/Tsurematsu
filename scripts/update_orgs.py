@@ -8,6 +8,7 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,6 +35,63 @@ def github_get(url: str, token: str | None) -> Any:
         return json.loads(resp.read().decode("utf-8"))
 
 
+def normalize_url(raw_url: str | None) -> str | None:
+    if not raw_url:
+        return None
+    url = raw_url.strip()
+    if not url:
+        return None
+    if not url.startswith(("http://", "https://")):
+        url = f"https://{url}"
+    parsed = urllib.parse.urlparse(url)
+    if not parsed.netloc:
+        return None
+    return url
+
+
+def is_url_live(url: str) -> str | None:
+    headers = {"User-Agent": "Tsurematsu-Profile-Updater"}
+    for method in ("HEAD", "GET"):
+        req = urllib.request.Request(url, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                if 200 <= resp.status < 400:
+                    return resp.geturl()
+                return None
+        except urllib.error.HTTPError as exc:
+            if method == "HEAD" and exc.code in (403, 405, 501):
+                continue
+            return None
+        except urllib.error.URLError:
+            return None
+    return None
+
+
+def detect_dashboard(login: str, blog: str | None) -> tuple[bool, str | None]:
+    slug = login.lower()
+    candidates: list[str] = []
+
+    normalized_blog = normalize_url(blog)
+    if normalized_blog:
+        host = urllib.parse.urlparse(normalized_blog).netloc.lower()
+        if host not in ("github.com", "www.github.com"):
+            candidates.append(normalized_blog)
+
+    for pages_url in (
+        f"https://{slug}.github.io/",
+        f"https://{slug}.github.io/.github/",
+    ):
+        if pages_url not in candidates:
+            candidates.append(pages_url)
+
+    for candidate in candidates:
+        resolved = is_url_live(candidate)
+        if resolved:
+            return True, resolved
+
+    return False, None
+
+
 def fetch_public_orgs(username: str, token: str | None) -> list[dict[str, Any]]:
     orgs: list[dict[str, Any]] = []
     page = 1
@@ -48,6 +106,7 @@ def fetch_public_orgs(username: str, token: str | None) -> list[dict[str, Any]]:
             login = item["login"]
             detail = github_get(f"https://api.github.com/orgs/{login}", token)
             blog = (detail.get("blog") or "").strip() or None
+            has_dashboard, dashboard_url = detect_dashboard(login, blog)
             orgs.append(
                 {
                     "login": login,
@@ -57,6 +116,8 @@ def fetch_public_orgs(username: str, token: str | None) -> list[dict[str, Any]]:
                     "blog": blog,
                     "avatar_url": detail.get("avatar_url") or item.get("avatar_url", ""),
                     "public_repos": int(detail.get("public_repos") or 0),
+                    "has_dashboard": has_dashboard,
+                    "dashboard_url": dashboard_url,
                 }
             )
 
@@ -78,8 +139,8 @@ def render_table(orgs: list[dict[str, Any]]) -> str:
         return "_Sin organizaciones públicas visibles todavía._"
 
     lines = [
-        "| Organización | Descripción | Repos públicos |",
-        "| :--- | :--- | :---: |",
+        "| Organización | Descripción | Dashboard | Repos públicos |",
+        "| :--- | :--- | :---: | :---: |",
     ]
     for org in orgs:
         avatar = org["avatar_url"]
@@ -95,9 +156,16 @@ def render_table(orgs: list[dict[str, Any]]) -> str:
         name = escape_cell(org["name"])
         desc = escape_cell(org["description"]) if org["description"] else "—"
         url = org["html_url"]
+        dashboard = (
+            f'[Ver sitio]({org["dashboard_url"]})'
+            if org["has_dashboard"] and org["dashboard_url"]
+            else "—"
+        )
         repos = org["public_repos"]
 
-        lines.append(f"| {avatar_img}**[{name}]({url})** | {desc} | `{repos}` |")
+        lines.append(
+            f"| {avatar_img}**[{name}]({url})** | {desc} | {dashboard} | `{repos}` |"
+        )
 
     return "\n".join(lines)
 

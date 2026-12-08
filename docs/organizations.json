@@ -1,6 +1,6 @@
 {
   "username": "Tsurematsu",
-  "updated_at": "2026-12-08T02:54:09Z",
+  "updated_at": "2026-12-08T03:02:57Z",
   "count": 2,
   "organizations": [
     {
@@ -10,7 +10,9 @@
       "html_url": "https://github.com/k3stool",
       "blog": null,
       "avatar_url": "https://avatars.githubusercontent.com/u/362155745?v=4",
-      "public_repos": 7
+      "public_repos": 7,
+      "has_dashboard": false,
+      "dashboard_url": null
     },
     {
       "login": "DevToolsCli",
@@ -19,7 +21,9 @@
       "html_url": "https://github.com/DevToolsCli",
       "blog": "https://devtoolscli.github.io/.github/",
       "avatar_url": "https://avatars.githubusercontent.com/u/365445030?v=4",
-      "public_repos": 2
+      "public_repos": 2,
+      "has_dashboard": true,
+      "dashboard_url": "https://devtoolscli.github.io/.github/"
     }
   ]
 }
