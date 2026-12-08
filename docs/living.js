@@ -528,6 +528,7 @@
   let edges = [];
   let pulses = [];
   let ambientHexes = [];
+  let neuralParticles = [];
   let hoveredNode = null;
   let selectedNode = null;
   let autoReorgTimer = null;
@@ -608,6 +609,109 @@
       vrot: rand(-0.0018, 0.0018),
       alpha: rand(0.035, 0.085),
     }));
+  }
+
+  function initNeuralParticles() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const count = clamp(Math.round((w * h) / 22000), 26, 62);
+    neuralParticles = Array.from({ length: count }, () => {
+      const z = rand(0.35, 1.0);
+      return {
+        x: rand(0, w),
+        y: rand(54, h),
+        z,
+        vx: rand(-0.22, 0.22) * z,
+        vy: rand(-0.18, 0.18) * z,
+        r: (1.15 + z * 1.45),
+        phase: rand(0, Math.PI * 2),
+        speed: rand(0.8, 2.1),
+        fire: 0,
+      };
+    });
+  }
+
+  function drawSpatialNeurons(t, w, h, sLevel, isHarmony) {
+    const speedMult = isHarmony ? 0.72 : 1 + sLevel * 1.9;
+    const linkRadius = 138;
+    const pxNorm = pointer.active ? (pointer.x / Math.max(w, 1) - 0.5) : 0;
+    const pyNorm = pointer.active ? (pointer.y / Math.max(h, 1) - 0.5) : 0;
+
+    // Color base de las neuronas espaciales anclado a modo claro según estado
+    const rgb = isHarmony
+      ? '16, 185, 129'
+      : sLevel > 0.15
+        ? '225, 29, 72'
+        : '37, 99, 175';
+
+    // Disparo sináptico aleatorio de neuronas espaciales
+    const fireChance = sLevel > 0.15 ? 0.12 : isHarmony ? 0.045 : 0.03;
+    if (neuralParticles.length > 0 && Math.random() < fireChance) {
+      pick(neuralParticles).fire = 1;
+    }
+
+    // Actualizar posiciones con profundidad espacial y ligero paralaje del cursor
+    for (let i = 0; i < neuralParticles.length; i += 1) {
+      const p = neuralParticles[i];
+      p.x += p.vx * speedMult;
+      p.y += p.vy * speedMult;
+
+      if (p.x < -20) p.x = w + 20;
+      if (p.x > w + 20) p.x = -20;
+      if (p.y < 34) p.y = h + 16;
+      if (p.y > h + 20) p.y = 38;
+
+      if (p.fire > 0) {
+        p.fire *= 0.94;
+        if (p.fire < 0.02) p.fire = 0;
+      }
+
+      p.rx = p.x - pxNorm * 22 * p.z;
+      p.ry = p.y - pyNorm * 18 * p.z;
+    }
+
+    // Filamentos dendríticos entre neuronas cercanas
+    for (let i = 0; i < neuralParticles.length; i += 1) {
+      const a = neuralParticles[i];
+      for (let j = i + 1; j < neuralParticles.length; j += 1) {
+        const b = neuralParticles[j];
+        const dx = a.rx - b.rx;
+        const dy = a.ry - b.ry;
+        const dist = Math.hypot(dx, dy);
+        if (dist > linkRadius) continue;
+
+        const depth = (a.z + b.z) * 0.5;
+        const fireBoost = Math.max(a.fire, b.fire) * 0.24;
+        const alpha = (1 - dist / linkRadius) * (0.14 * depth + fireBoost);
+
+        ctx.beginPath();
+        ctx.moveTo(a.rx, a.ry);
+        ctx.lineTo(b.rx, b.ry);
+        ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 0.75 + depth * 0.45 + Math.max(a.fire, b.fire) * 0.6;
+        ctx.stroke();
+      }
+    }
+
+    // Somas neuronales con brillo respiratorio y destello al disparar
+    for (let i = 0; i < neuralParticles.length; i += 1) {
+      const p = neuralParticles[i];
+      const twinkle = 0.55 + 0.45 * Math.sin(t * p.speed + p.phase);
+      const baseAlpha = (0.16 + p.z * 0.24) * twinkle + p.fire * 0.45;
+      const radius = p.r + p.fire * 1.4;
+
+      if (p.fire > 0.08 || p.z > 0.72) {
+        ctx.beginPath();
+        ctx.arc(p.rx, p.ry, radius * (2.6 + p.fire * 1.8), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${rgb}, ${(baseAlpha * 0.24).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.rx, p.ry, radius, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(${rgb}, ${clamp(baseAlpha, 0.08, 0.85).toFixed(3)})`;
+      ctx.fill();
+    }
   }
 
   function layoutConstellation(randomizeJitter = false, shuffleOrder = false) {
@@ -1224,6 +1328,9 @@
     if (ctx) {
       ctx.clearRect(0, 0, w, h);
 
+      // Partículas de fondo tipo neuronas espaciales con profundidad y sinapsis
+      drawSpatialNeurons(t, w, h, sLevel, isHarmony);
+
       // Micro-hexágonos de fondo flotando
       ambientHexes.forEach((ah) => {
         ah.x += ah.vx;
@@ -1419,6 +1526,7 @@
 
   window.addEventListener('resize', () => {
     resizeCanvas();
+    initNeuralParticles();
     if (selectedNode) {
       layoutHarmony(selectedNode);
     } else {
@@ -1537,6 +1645,7 @@
 
     resizeCanvas();
     initAmbientHexes();
+    initNeuralParticles();
     layoutConstellation(false);
     buildEdges();
     renderHexNodes();
