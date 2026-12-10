@@ -10,8 +10,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-orgs
-  cancel-in-progress: true
+  group: update-orgs-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   update-orgs:
@@ -19,26 +19,49 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Refresh README, organizations.json, and projects.json
+      - name: Refresh README, organizations.json, and projects.json with safe push retry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_USERNAME: ${{ github.repository_owner }}
-        run: python3 scripts/update_orgs.py
-
-      - name: Commit and push changes to main
         run: |
+          set -euo pipefail
+
+          BRANCH="${GITHUB_REF_NAME:-main}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md docs/organizations.json docs/projects.json
-          if git diff --cached --quiet; then
-            echo "Sin cambios para subir."
-            exit 0
-          fi
-          git commit -m "chore: update public organizations and portfolio projects"
-          git push origin HEAD:main
+
+          for attempt in 1 2 3; do
+            echo "=== Sincronización intento ${attempt}/3 ==="
+            git fetch origin "$BRANCH"
+            git reset --hard "origin/$BRANCH"
+
+            python3 scripts/update_orgs.py
+
+            if git diff --quiet -- README.md docs/organizations.json docs/projects.json && \
+               [ -z "$(git ls-files --others --exclude-standard -- README.md docs/organizations.json docs/projects.json)" ]; then
+              echo "Sin cambios para subir."
+              exit 0
+            fi
+
+            git add -- README.md docs/organizations.json docs/projects.json
+            git commit -m "chore: update public organizations and portfolio projects"
+
+            if git push origin "HEAD:${BRANCH}"; then
+              echo "Push exitoso en el intento ${attempt}."
+              exit 0
+            fi
+
+            echo "Push rechazado porque origin/${BRANCH} avanzó durante la ejecución. Reintentando sobre el último commit remoto..."
+            sleep $((attempt * 2))
+          done
+
+          echo "Error: no se pudo completar el push después de 3 intentos."
+          exit 1

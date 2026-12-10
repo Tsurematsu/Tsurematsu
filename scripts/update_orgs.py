@@ -344,38 +344,76 @@ def update_readme(content: str, block: str) -> str:
     return pattern.sub(lambda _: replacement, content, count=1)
 
 
-def write_orgs_json(username: str, orgs: list[dict[str, Any]], updated_at: str) -> None:
+def read_existing_json(path: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def write_orgs_json(username: str, orgs: list[dict[str, Any]], updated_at: str) -> bool:
     ORGS_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    existing = read_existing_json(ORGS_JSON_PATH)
+    unchanged = (
+        existing is not None
+        and existing.get("username") == username
+        and existing.get("organizations") == orgs
+    )
+    effective_updated_at = (
+        existing["updated_at"]
+        if unchanged and isinstance(existing.get("updated_at"), str)
+        else updated_at
+    )
     payload = {
         "username": username,
-        "updated_at": updated_at,
+        "updated_at": effective_updated_at,
         "count": len(orgs),
         "organizations": orgs,
     }
-    ORGS_JSON_PATH.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-    )
+    next_text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    current_text = ORGS_JSON_PATH.read_text(encoding="utf-8") if ORGS_JSON_PATH.exists() else ""
+    if next_text != current_text:
+        ORGS_JSON_PATH.write_text(next_text, encoding="utf-8")
+        return True
+    return False
 
 
 def write_projects_json(
     username: str, projects: list[dict[str, Any]], updated_at: str
-) -> None:
+) -> bool:
     PROJECTS_JSON_PATH.parent.mkdir(parents=True, exist_ok=True)
+    schema = {
+        "filename": PORTFOLIO_FILENAME,
+        "required_fields": ["descripcion", "imagenTarget", "Tools"],
+    }
+    existing = read_existing_json(PROJECTS_JSON_PATH)
+    unchanged = (
+        existing is not None
+        and existing.get("username") == username
+        and existing.get("schema") == schema
+        and existing.get("projects") == projects
+    )
+    effective_updated_at = (
+        existing["updated_at"]
+        if unchanged and isinstance(existing.get("updated_at"), str)
+        else updated_at
+    )
     payload = {
         "username": username,
-        "updated_at": updated_at,
-        "schema": {
-            "filename": PORTFOLIO_FILENAME,
-            "required_fields": ["descripcion", "imagenTarget", "Tools"],
-        },
+        "updated_at": effective_updated_at,
+        "schema": schema,
         "count": len(projects),
         "projects": projects,
     }
-    PROJECTS_JSON_PATH.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
+    next_text = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
+    current_text = (
+        PROJECTS_JSON_PATH.read_text(encoding="utf-8") if PROJECTS_JSON_PATH.exists() else ""
     )
+    if next_text != current_text:
+        PROJECTS_JSON_PATH.write_text(next_text, encoding="utf-8")
+        return True
+    return False
 
 
 def main() -> int:
@@ -393,26 +431,23 @@ def main() -> int:
         print(f"Network error: {exc.reason}", file=sys.stderr)
         return 1
 
-    write_orgs_json(username, orgs, updated_at)
-    write_projects_json(username, projects, updated_at)
+    orgs_changed = write_orgs_json(username, orgs, updated_at)
+    projects_changed = write_projects_json(username, projects, updated_at)
 
     block = render_table(orgs)
     original = README_PATH.read_text(encoding="utf-8")
     updated = update_readme(original, block)
+    readme_changed = updated != original
 
-    if updated != original:
+    if readme_changed:
         README_PATH.write_text(updated, encoding="utf-8")
-        print(
-            f"Updated {README_PATH.name}, {ORGS_JSON_PATH.relative_to(ROOT_DIR)} "
-            f"({len(orgs)} orgs), and {PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} "
-            f"({len(projects)} projects) at {updated_at}."
-        )
-    else:
-        print(
-            f"Updated {ORGS_JSON_PATH.relative_to(ROOT_DIR)} ({len(orgs)} orgs) and "
-            f"{PROJECTS_JSON_PATH.relative_to(ROOT_DIR)} ({len(projects)} projects) "
-            f"at {updated_at}; README.md unchanged."
-        )
+
+    print(
+        f"Sync finished ({len(orgs)} orgs, {len(projects)} projects) · "
+        f"README.md: {'updated' if readme_changed else 'unchanged'} · "
+        f"organizations.json: {'updated' if orgs_changed else 'unchanged'} · "
+        f"projects.json: {'updated' if projects_changed else 'unchanged'}"
+    )
 
     return 0
 
