@@ -85,7 +85,7 @@ Más allá de la infraestructura, trabajo en todo aquello que reduce la carga co
 <!-- ORGS:START -->
 | Organización | Descripción | Dashboard | Repos públicos |
 | :--- | :--- | :---: | :---: |
-| <img src="https://avatars.githubusercontent.com/u/365445030?v=4&s=64" width="24" height="24" align="absmiddle" alt="DevToolsCli" /> &nbsp; **[DevTooolsCli](https://github.com/DevToolsCli)** | — | [Ver sitio](https://devtoolscli.github.io/.github/) | `7` |
+| <img src="https://avatars.githubusercontent.com/u/365445030?v=4&s=64" width="24" height="24" align="absmiddle" alt="DevToolsCli" /> &nbsp; **[DevTooolsCli](https://github.com/DevToolsCli)** | — | [Ver sitio](https://devtoolscli.github.io/.github/) | `8` |
 | <img src="https://avatars.githubusercontent.com/u/362155745?v=4&s=64" width="24" height="24" align="absmiddle" alt="k3stool" /> &nbsp; **[k3stool](https://github.com/k3stool)** | — | — | `7` |
 | <img src="https://avatars.githubusercontent.com/u/340208583?v=4&s=64" width="24" height="24" align="absmiddle" alt="navi-flotip" /> &nbsp; **[Flotip](https://github.com/navi-flotip)** | — | [Ver sitio](https://navi-flotip.github.io/.github/) | `1` |
 | <img src="https://avatars.githubusercontent.com/u/366801377?v=4&s=64" width="24" height="24" align="absmiddle" alt="TsureAPPS" /> &nbsp; **[TsureAPPS](https://github.com/TsureAPPS)** | — | — | `0` |
