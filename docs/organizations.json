@@ -1,6 +1,6 @@
 {
   "username": "Tsurematsu",
-  "updated_at": "2026-12-23T13:06:44Z",
+  "updated_at": "2026-12-24T13:14:54Z",
   "count": 4,
   "organizations": [
     {
@@ -32,7 +32,7 @@
       "html_url": "https://github.com/TsureAPPS",
       "blog": "https://tsureapps.github.io/.github/",
       "avatar_url": "https://avatars.githubusercontent.com/u/366801377?v=4",
-      "public_repos": 3,
+      "public_repos": 4,
       "has_dashboard": true,
       "dashboard_url": "https://tsureapps.github.io/.github/"
     },
@@ -43,7 +43,7 @@
       "html_url": "https://github.com/navi-flotip",
       "blog": "https://navi-flotip.github.io/.github/",
       "avatar_url": "https://avatars.githubusercontent.com/u/340208583?v=4",
-      "public_repos": 1,
+      "public_repos": 3,
       "has_dashboard": true,
       "dashboard_url": "https://navi-flotip.github.io/.github/"
     }
